@@ -56,6 +56,11 @@ describe('lib/tracker-console', () => {
     for (const t of ['TIMER,3600,3600#', 'TIMER,2,10#', 'TIMER,10#', 'TIMER,10,3601#']) {
       expect(classifyConsole(t)).toEqual({ ok: false, reason: 'Intervalos permitidos: 5–60 s em movimento e 10–3600 s parado.' });
     }
+    expect(classifyConsole('ANGLEREP#')).toEqual({ ok: true, risk: 'read' });
+    for (const t of ['ANGLEREP,ON,30,3#', 'anglerep,on,15,2#', 'ANGLEREP,OFF#']) expect(classifyConsole(t)).toEqual({ ok: true, risk: 'change' });
+    for (const t of ['ANGLEREP,ON#', 'ANGLEREP,ON,9,3#', 'ANGLEREP,ON,30,6#', 'ANGLEREP,OFF,30,3#']) {
+      expect(classifyConsole(t)).toEqual({ ok: false, reason: 'Use ANGLEREP,ON,<ângulo 10–180>,<tempo 2–5 s># ou ANGLEREP,OFF#.' });
+    }
     expect(classifyConsole('STATUS')).toMatchObject({ ok: false });
     expect(classifyConsole('')).toMatchObject({ ok: false });
   });
