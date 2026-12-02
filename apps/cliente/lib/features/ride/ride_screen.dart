@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,6 +30,7 @@ import '../station_swap/swap_logic.dart';
 import '../station_swap/swap_widgets.dart';
 import 'battery_sheet.dart';
 import 'ride_data.dart';
+import 'vehicle_motion.dart';
 
 /// Permite desligar o mapa (tiles de rede) nos testes de widget.
 final mapEnabledProvider = Provider<bool>((ref) => true);
@@ -43,7 +45,7 @@ class RideScreen extends ConsumerStatefulWidget {
   ConsumerState<RideScreen> createState() => _RideScreenState();
 }
 
-class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObserver {
+class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   Rental? _rental;
   Object? _loadError;
   int _elapsed = 0;
@@ -85,8 +87,26 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
   ({String title, String text})? _notice;
   ({String title, String text})? _lastNotice;
   Timer? _noticeTimer;
+  /// Ultima posicao **real** da moto: a unica que vale para regras (zona, trajeto).
   LatLng? _vehiclePos;
   LatLng? _userPos;
+
+  /// Posicao so visual do marcador entre as posicoes reais (~10 s no J16): anima
+  /// ate a real e projeta adiante com a moto andando ([VehicleMotion]).
+  final VehicleMotion _motion = VehicleMotion();
+
+  /// Onde o marcador da moto esta desenhado agora (muda a cada quadro da animacao
+  /// sem reconstruir a tela).
+  final ValueNotifier<LatLng?> _shownPos = ValueNotifier<LatLng?>(null);
+  late final Duration Function() _motionNow = ref.read(motionClockProvider);
+  /// Criado so quando a moto anda (no `dispose` o contexto ja nao serve para criar).
+  Ticker? _motionTickerOrNull;
+  Ticker get _motionTicker => _motionTickerOrNull ??= createTicker((_) => _onMotionFrame());
+  Timer? _motionWake;
+
+  /// Centro que a corrida pos na camera por ultimo. Se o centro mudou, o cliente
+  /// arrastou o mapa: a camera para de seguir ate a proxima posicao real.
+  LatLng? _followed;
   ZoneNotice? _zone;
 
   /// Troca de bateria na estacao em andamento (`currentStationSwap`): a corrida
@@ -181,6 +201,9 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
     _rtRetry?.cancel();
     _tracking?.cancel();
     _realtime?.dispose();
+    _motionWake?.cancel();
+    _motionTickerOrNull?.dispose();
+    _shownPos.dispose();
     _map.dispose();
     super.dispose();
   }
@@ -212,6 +235,10 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
           _vehiclePos = LatLng(vehicle.lat, vehicle.lng);
         }
       });
+      if (vehicle != null && _motion.real == null) {
+        _motion.reset(_vehiclePos!, _motionNow());
+        _shownPos.value = _vehiclePos;
+      }
       _loadTrail(rental.id);
       _startRealtime();
       _startTracking();
@@ -389,7 +416,7 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
           _vehiclePos = LatLng(e.lat, e.lng);
           appendTrail(_trail, _vehiclePos!);
         });
-        _follow(_vehiclePos!);
+        _onRealPosition(_vehiclePos!, e.speedKmh);
       case ZoneNotice():
         // O nome da zona vem do cache compartilhado; se a busca falhou, tenta de
         // novo agora (enquanto isso, o aviso usa o tipo da zona).
@@ -429,11 +456,59 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
     if (await isDepotReturnOf(ref.read(backendProvider), handoverId, r.id)) _goToSummary(r.id);
   }
 
-  /// Centraliza na moto. Antes do mapa existir (ou com o mapa desligado) nao faz nada.
-  void _follow(LatLng p) {
+  /// Posicao real nova: o marcador anima ate ela (e projeta adiante com a moto
+  /// andando); com "reduzir movimento" pula direto. A camera volta a seguir a moto.
+  void _onRealPosition(LatLng p, double speedKmh) {
+    _motion.onFix(p, speedKmh, _motionNow(), animate: !VoltiMotion.reduced(context));
+    _runMotion(recenter: true);
+  }
+
+  /// Publica a posicao exibida e liga/desliga os quadros da animacao.
+  void _runMotion({bool recenter = false}) {
+    _motionWake?.cancel();
+    final now = _motionNow();
+    _publishShown(now, recenter: recenter);
+    if (_motion.needsFrames(now)) {
+      if (!_motionTicker.isActive) _motionTicker.start();
+    } else {
+      _motionTickerOrNull?.stop();
+      _scheduleMotionWake(now);
+    }
+  }
+
+  void _onMotionFrame() {
+    if (!mounted) return;
+    final now = _motionNow();
+    _publishShown(now);
+    if (!_motion.needsFrames(now)) {
+      _motionTicker.stop();
+      _scheduleMotionWake(now);
+    }
+  }
+
+  /// Projecao parada no teto: acorda quando o sinal fica velho (volta para a real).
+  void _scheduleMotionWake(Duration now) {
+    final at = _motion.nextChangeAt(now);
+    if (at != null) _motionWake = Timer(at - now, () => _runMotion());
+  }
+
+  void _publishShown(Duration now, {bool recenter = false}) {
+    final p = _motion.positionAt(now);
+    if (p == null) return;
+    _shownPos.value = p;
+    _follow(p, recenter: recenter);
+  }
+
+  /// Centraliza no marcador. Sem [recenter], so se o cliente nao arrastou o mapa
+  /// desde a ultima vez. Antes do mapa existir (ou com o mapa desligado) nao faz nada.
+  void _follow(LatLng p, {bool recenter = false}) {
     if (!ref.read(mapEnabledProvider)) return;
     try {
-      _map.move(p, _map.camera.zoom);
+      final camera = _map.camera;
+      final last = _followed;
+      if (!recenter && last != null && const Distance(roundResult: false)(camera.center, last) > 1) return;
+      _map.move(p, camera.zoom);
+      _followed = _map.camera.center;
     } catch (_) {}
   }
 
@@ -894,22 +969,30 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
                         points: _trail,
                         color: VoltiColors.brand,
                       ),
-                    MarkerLayer(key: const Key('ride-markers'), markers: [
-                      if (_userPos != null)
-                        Marker(point: _userPos!, width: 34, height: 34, child: const VoltiUserDot(heading: true)),
-                      if (_vehiclePos != null)
-                        Marker(
-                            point: _vehiclePos!,
-                            width: 56,
-                            height: 64,
-                            child: VehicleMarker(
-                              VehicleStatus.rented,
-                              _battery,
-                              selected: true,
-                              animateIn: firstMarkerDrop,
-                              semanticLabel: _battery == null ? l.vehicleMarkerUnknownSemantics : l.vehicleMarkerSemantics(_battery!),
-                            )),
-                    ]),
+                    // So as marcas reconstroem a cada quadro da animacao do marcador.
+                    ValueListenableBuilder<LatLng?>(
+                      valueListenable: _shownPos,
+                      builder: (context, shown, _) {
+                        final bike = shown ?? _vehiclePos;
+                        return MarkerLayer(key: const Key('ride-markers'), markers: [
+                          if (_userPos != null)
+                            Marker(point: _userPos!, width: 34, height: 34, child: const VoltiUserDot(heading: true)),
+                          if (bike != null)
+                            Marker(
+                                key: const Key('ride-vehicle-marker'),
+                                point: bike,
+                                width: 56,
+                                height: 64,
+                                child: VehicleMarker(
+                                  VehicleStatus.rented,
+                                  _battery,
+                                  selected: true,
+                                  animateIn: firstMarkerDrop,
+                                  semanticLabel: _battery == null ? l.vehicleMarkerUnknownSemantics : l.vehicleMarkerSemantics(_battery!),
+                                )),
+                        ]);
+                      },
+                    ),
                   ],
                 )
               : Container(color: context.palette.surfaceMedia),

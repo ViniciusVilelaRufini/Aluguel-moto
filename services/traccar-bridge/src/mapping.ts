@@ -52,6 +52,50 @@ export interface DeviceMemory {
    * recebido até `at + RELAY_REPLY_SETTLE_MS` ainda traz o bit antigo (bancada) e não vale. Limpa em comando novo e reconexão.
    */
   relayReply?: { at: number; blocked: boolean };
+  /**
+   * Âncora parada: só muda a `lat`/`lng` PUBLICADAS na telemetria com a moto parada (< 3 km/h). `samples` = posições boas
+   * paradas recentes (no máximo `STILL_ANCHOR_MAX_SAMPLES`, mais nova no fim), `lat`/`lng` = média delas, `fixTime` = hora do
+   * fix da última posição parada (boa ou fraca), base da lacuna. Nada de alarme, corte ou `last` lê isto: eles usam as cruas.
+   */
+  stillAnchor?: { lat: number; lng: number; fixTime: number; samples: Array<{ lat: number; lng: number }> };
+}
+
+/**
+ * Raio da âncora parada. Parado, o fix bom do J16 passeia alguns metros (bancada: ~5–10 m); posição boa parada a mais que isto
+ * da média é a moto movida devagar (arrasto, empurrada) e reancora. Abaixo do salto típico de posição fraca (dezenas de metros).
+ */
+export const STILL_ANCHOR_RADIUS_M = 25;
+
+/**
+ * Amostras da média da âncora parada: com o J16 a cada 10 s, ~5 min. Média móvel: converge para a posição atual em vez de
+ * congelar na primeira, e o erro cai ~1/√n (30 amostras de ±8 m → ~1,5 m).
+ */
+export const STILL_ANCHOR_MAX_SAMPLES = 30;
+
+/** Parada: mesmo limiar da segunda guarda do corte e da API (velocidade abaixo disto). */
+const STILL_SPEED_KMH = 3;
+
+/**
+ * Atualiza a âncora parada com a posição publicada (válida e mais nova) e devolve a lat/lng a publicar.
+ * - Em movimento (ou velocidade inválida) → crua, sem âncora.
+ * - Lacuna > `LOCK_ANCHOR_MAX_GAP_MS` desde a última posição parada → âncora descartada antes de seguir.
+ * - Boa parada: dentro de `STILL_ANCHOR_RADIUS_M` da média entra na média (últimas `STILL_ANCHOR_MAX_SAMPLES`); fora, reancora.
+ * - Fraca parada: publica a âncora sem mexer na média; sem âncora, a crua.
+ */
+function stillPosition(
+  anchor: DeviceMemory['stillAnchor'],
+  here: { lat: number; lng: number },
+  fixTime: number,
+  speedKmh: number,
+  weak: boolean,
+): { anchor: DeviceMemory['stillAnchor']; lat: number; lng: number } {
+  if (!(speedKmh < STILL_SPEED_KMH)) return { anchor: undefined, ...here };
+  const cur = anchor && fixTime - anchor.fixTime <= LOCK_ANCHOR_MAX_GAP_MS ? anchor : undefined;
+  if (weak) return cur ? { anchor: { ...cur, fixTime }, lat: cur.lat, lng: cur.lng } : { anchor: undefined, ...here };
+  const samples = cur && haversineM(cur, here) <= STILL_ANCHOR_RADIUS_M ? [...cur.samples, here].slice(-STILL_ANCHOR_MAX_SAMPLES) : [here];
+  const lat = samples.reduce((s, p) => s + p.lat, 0) / samples.length;
+  const lng = samples.reduce((s, p) => s + p.lng, 0) / samples.length;
+  return { anchor: { lat, lng, fixTime, samples }, lat, lng };
 }
 
 /**
@@ -116,10 +160,10 @@ export function currentBlocked(mem: DeviceMemory): boolean | undefined {
 
 /**
  * A Task 9 chama quando o dispositivo (re)conecta no Traccar (`deviceOnline`/socket reaberto): esquece o bit de corte e
- * a âncora. Só um `attributes.blocked` recebido depois (heartbeat ou posição) volta a valer. Não muta a entrada.
+ * as âncoras (movimento travada e parada). Só um `attributes.blocked` recebido depois (heartbeat ou posição) volta a valer. Não muta a entrada.
  */
 export function markReconnected(mem: DeviceMemory): DeviceMemory {
-  return { ...mem, blocked: undefined, blockedAt: undefined, lockAnchor: undefined, awaitingStatus: true, relayReply: undefined };
+  return { ...mem, blocked: undefined, blockedAt: undefined, lockAnchor: undefined, stillAnchor: undefined, awaitingStatus: true, relayReply: undefined };
 }
 
 /**
@@ -269,7 +313,10 @@ export function applyPosition(
     // Byte cru do status GT06 (decoder do Traccar: `Position.KEY_STATUS`). GPS desligado = sem posição nova até voltar: a cadeia
     // de posições do alerta de movimento travada recomeça.
     next.gpsStatus = { at, tracking: (a.status & GT06_STATUS_GPS_TRACKING) !== 0, ignition: (a.status & GT06_STATUS_ACC) !== 0 };
-    if (!next.gpsStatus.tracking) next.lockAnchor = undefined;
+    if (!next.gpsStatus.tracking) {
+      next.lockAnchor = undefined;
+      next.stillAnchor = undefined;
+    }
   }
   if (typeof a.rssi === 'number') next.signal = rssiToSignal(a.rssi);
   if (typeof a.power === 'number') {
@@ -296,7 +343,10 @@ export function applyPosition(
   if (!p.valid || p.outdated || !Number.isFinite(fixTime)) {
     if (newer) next.last = undefined;
     // Posição nova sem fix: a âncora do movimento travada é de antes do período sem GPS.
-    if (newer && !p.outdated) next.lockAnchor = undefined;
+    if (newer && !p.outdated) {
+      next.lockAnchor = undefined;
+      next.stillAnchor = undefined;
+    }
     return none;
   }
   if (fixTime > now + MAX_CLOCK_SKEW_MS) {
@@ -324,9 +374,15 @@ export function applyPosition(
   };
   if (!isValidTelemetry(telemetry)) {
     next.last = undefined;
+    next.stillAnchor = undefined;
     return { ...none, invalid: true };
   }
   next.lastFixTime = fixTime;
+  // Âncora parada: só a lat/lng publicada muda; daqui para baixo (last, alarmes) tudo usa `p.latitude`/`p.longitude` cruas.
+  const still = stillPosition(next.stillAnchor, { lat: p.latitude, lng: p.longitude }, fixTime, speedKmh, weak);
+  next.stillAnchor = still.anchor;
+  telemetry.lat = still.lat;
+  telemetry.lng = still.lng;
   // Posição fraca parada não é amostra parada (desconhecida = em movimento para a segunda guarda: só dificulta o corte); fraca em
   // movimento vale (também só dificulta).
   next.last = weak && speedKmh < 3 ? undefined : { fixTime: Math.min(fixTime, now), speedKmh, lat: p.latitude, lng: p.longitude };

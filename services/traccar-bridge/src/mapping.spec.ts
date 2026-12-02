@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cutRefusal } from './delta';
 import { MIN_GPS_SATELLITES } from './contract';
-import { applyPosition, BLOCKED_FRESH_MS, COMMAND_ACK_GRACE_MS, currentBlocked, freshBlocked, GPS_STATUS_FRESH_MS, gpsSleepOf, LOCK_ANCHOR_MAX_GAP_MS, LOCK_REANCHOR_ALARM_M, markCommandSent, markReconnected, parseRelayReply, RELAY_REPLY_SETTLE_MS, toDeviceEvents, type DeviceMemory } from './mapping';
+import { applyPosition, BLOCKED_FRESH_MS, COMMAND_ACK_GRACE_MS, currentBlocked, freshBlocked, GPS_STATUS_FRESH_MS, gpsSleepOf, haversineM, LOCK_ANCHOR_MAX_GAP_MS, LOCK_REANCHOR_ALARM_M, markCommandSent, markReconnected, parseRelayReply, RELAY_REPLY_SETTLE_MS, STILL_ANCHOR_MAX_SAMPLES, STILL_ANCHOR_RADIUS_M, toDeviceEvents, type DeviceMemory } from './mapping';
 import type { TraccarEvent, TraccarPosition } from './traccar/types';
 
 const schema = (name: string) => JSON.parse(readFileSync(join(__dirname, '../../../packages/contracts/schemas', name), 'utf8'));
@@ -728,5 +728,122 @@ describe('qualidade do GPS: satélites, modo de economia e âncora do movimento 
       expect(sleepAfter(0x04, T + GPS_STATUS_FRESH_MS)).toBe(true);
       expect(sleepAfter(0x04, T + GPS_STATUS_FRESH_MS + 1)).toBeUndefined();
     });
+  });
+});
+
+describe('âncora parada: posição publicada estável com a moto parada (alarmes seguem as coordenadas cruas)', () => {
+  const T = Date.parse('2026-11-04T13:00:00Z');
+  const at = (ms: number) => new Date(ms).toISOString();
+  const LAT = -23.5614;
+  const LNG = -46.6914;
+  /** Latitude `m` metros ao norte de LAT. */
+  const north = (m: number) => LAT + m / 111_195;
+  /** Posição válida com bit de corte fresco; parada por padrão, 9 satélites. */
+  const fix = (ms: number, lat: number, o: { sat?: number; speed?: number; blocked?: boolean } = {}): TraccarPosition =>
+    pos({
+      fixTime: at(ms), serverTime: at(ms), latitude: lat, longitude: LNG, speed: o.speed ?? 0,
+      attributes: { blocked: o.blocked ?? false, ignition: false, power: 72, sat: o.sat ?? 9 },
+    });
+  const run = (steps: TraccarPosition[], mem: DeviceMemory = {}) => {
+    const out: Array<ReturnType<typeof applyPosition>> = [];
+    for (const p of steps) {
+      const r = applyPosition(p, mem, '72v', Date.parse(p.serverTime));
+      out.push(r);
+      mem = r.memory;
+    }
+    return out;
+  };
+  const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
+  const pubLat = (r: ReturnType<typeof applyPosition>) => r.telemetry?.lat as number;
+
+  it('limiares documentados: raio de 25 m e no máximo 30 amostras', () => {
+    expect(STILL_ANCHOR_RADIUS_M).toBe(25);
+    expect(STILL_ANCHOR_MAX_SAMPLES).toBe(30);
+  });
+
+  it('parada com jitter de 5–10 m → publica a média das posições boas paradas; velocidade, satélites e timestamp são os reais', () => {
+    const offs = [0, 8, -6, 4, -8, 6, -3, 9];
+    const r = run(offs.map((m, i) => fix(T + i * 10_000, north(m), { sat: 9 + (i % 3) })));
+    r.forEach((x, i) => {
+      expect(x.telemetry?.lat).toBeCloseTo(mean(offs.slice(0, i + 1).map(north)), 9);
+      expect(x.telemetry?.lng).toBeCloseTo(LNG, 9);
+      expect(x.telemetry).toMatchObject({ velocidade_kmh: 0, satelites: 9 + (i % 3), timestamp: at(T + i * 10_000) });
+      expect(validTelemetry(x.telemetry)).toBe(true);
+    });
+    // Estável: a partir da 4ª amostra o publicado anda bem menos que o cru (que pula até 17 m entre fixes).
+    for (let i = 3; i < r.length; i++) expect(haversineM({ lat: pubLat(r[i]), lng: LNG }, { lat: pubLat(r[i - 1]), lng: LNG })).toBeLessThan(4);
+  });
+
+  it('a média usa só as últimas 30 amostras (converge para a posição atual)', () => {
+    const steps = [
+      ...Array.from({ length: 10 }, (_, i) => fix(T + i * 10_000, north(0))),
+      ...Array.from({ length: 30 }, (_, i) => fix(T + (10 + i) * 10_000, north(10))),
+    ];
+    const r = run(steps);
+    expect(pubLat(r[39])).toBeCloseTo(north(10), 9);
+    expect(r[39].memory.stillAnchor?.samples).toHaveLength(30);
+  });
+
+  it('posição fraca parada a 60 m → publica a âncora (sem entrar na média); sem âncora → a crua', () => {
+    const r = run([fix(T, north(0)), fix(T + 10_000, north(6)), fix(T + 20_000, north(60), { sat: 3 }), fix(T + 30_000, north(0))]);
+    expect(pubLat(r[2])).toBeCloseTo(north(3), 9);
+    expect(r[2].telemetry).toMatchObject({ satelites: 3, velocidade_kmh: 0, timestamp: at(T + 20_000) });
+    expect(pubLat(r[3])).toBeCloseTo(mean([north(0), north(6), north(0)]), 9);
+    const [alone] = run([fix(T, north(60), { sat: 3 })]);
+    expect(pubLat(alone)).toBe(north(60));
+  });
+
+  it('velocidade ≥ 3 km/h → publica a crua e limpa a âncora (a parada seguinte recomeça)', () => {
+    const r = run([fix(T, north(0)), fix(T + 10_000, north(8)), fix(T + 20_000, north(30), { speed: 5 }), fix(T + 30_000, north(50))]);
+    expect(pubLat(r[2])).toBe(north(30));
+    expect(r[2].memory.stillAnchor).toBeUndefined();
+    expect(pubLat(r[3])).toBe(north(50));
+    // Fraca em movimento também sai crua.
+    const [, moving] = run([fix(T, north(0)), fix(T + 10_000, north(40), { sat: 3, speed: 6 })]);
+    expect(pubLat(moving)).toBe(north(40));
+  });
+
+  it('posição boa parada fora do raio (40 m) → reancora nela (moto arrastada devagar)', () => {
+    const r = run([fix(T, north(0)), fix(T + 10_000, north(6)), fix(T + 20_000, north(40)), fix(T + 30_000, north(44))]);
+    expect(pubLat(r[2])).toBe(north(40));
+    expect(r[2].memory.stillAnchor?.samples).toHaveLength(1);
+    expect(pubLat(r[3])).toBeCloseTo(mean([north(40), north(44)]), 9);
+  });
+
+  it('reconexão, lacuna > 60 s, posição sem fix e GPS desligado limpam a âncora', () => {
+    const [a] = run([fix(T, north(0))]);
+    expect(a.memory.stillAnchor).toBeDefined();
+    expect(markReconnected(a.memory).stillAnchor).toBeUndefined();
+    const [, gap] = run([fix(T, north(0)), fix(T + 10_000 + LOCK_ANCHOR_MAX_GAP_MS, north(10))]);
+    expect(pubLat(gap)).toBe(north(10));
+    const [, weakGap] = run([fix(T, north(0)), fix(T + 10_000 + LOCK_ANCHOR_MAX_GAP_MS, north(60), { sat: 3 })]);
+    expect(pubLat(weakGap)).toBe(north(60));
+    const noFix = run([fix(T, north(0)), pos({ valid: false, fixTime: at(T + 10_000), serverTime: at(T + 10_000) })]);
+    expect(noFix[1].memory.stillAnchor).toBeUndefined();
+    const gpsOff = run([fix(T, north(0)), pos({ outdated: true, fixTime: at(T - 3_600_000), serverTime: at(T + 10_000), attributes: { status: 0x04 } })]);
+    expect(gpsOff[1].memory.stillAnchor).toBeUndefined();
+  });
+
+  it('fraca parada dentro de 60 s mantém a cadeia (a lacuna conta da última posição parada, boa ou fraca)', () => {
+    const r = run([fix(T, north(0)), fix(T + 40_000, north(60), { sat: 3 }), fix(T + 80_000, north(6))]);
+    expect(pubLat(r[1])).toBe(north(0));
+    expect(pubLat(r[2])).toBeCloseTo(north(3), 9);
+  });
+
+  it('alarmes e segunda guarda usam as coordenadas cruas: movedWhileLocked dispara igual, last/lockAnchor/lastGoodLocked crus', () => {
+    // Mesmo cenário de "deslocamento > 20 m com o corte ativo": 0 → 11 m → 33 m (a média publicada fica bem atrás).
+    const r = run([fix(T, north(0), { blocked: true }), fix(T + 10_000, north(11), { blocked: true }), fix(T + 20_000, north(33), { blocked: true })]);
+    expect(r.map((x) => x.movedWhileLocked)).toEqual([false, false, true]);
+    expect(pubLat(r[1])).toBeCloseTo(mean([north(0), north(11)]), 9);
+    expect(r[1].memory.last).toMatchObject({ lat: north(11), lng: LNG });
+    expect(r[1].memory.lockAnchor).toMatchObject({ lat: north(0), prev: { lat: north(11) } });
+    expect(r[1].memory.lastGoodLocked).toEqual({ lat: north(11), lng: LNG });
+    // Arrasto lento (12 m a cada 10 s) dentro do raio da âncora parada ainda alarma pelo acumulado cru.
+    const drag = run([fix(T, north(0), { blocked: true }), fix(T + 10_000, north(12), { blocked: true }), fix(T + 20_000, north(24), { blocked: true })]);
+    expect(drag.map((x) => x.movedWhileLocked)).toEqual([false, false, true]);
+    // Fraca travada longe da última boa alarma pela crua, mesmo publicando a âncora.
+    const weak = run([fix(T, north(0), { blocked: true }), fix(T + 10_000, north(200), { blocked: true, sat: 3 })]);
+    expect(weak[1].movedWhileLocked).toBe(true);
+    expect(pubLat(weak[1])).toBe(north(0));
   });
 });

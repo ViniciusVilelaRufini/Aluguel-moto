@@ -3,7 +3,7 @@ import { SAFE_LOCK_SPEED_KMH } from '../../common/enums';
 import type { CommandOutcome, CommandRequest } from '../../ports/iot-gateway.port';
 import type { Clock, TimerHandle } from './clock';
 import { MAX_CLOCK_SKEW_MS, SPEED_FRESH_MS } from './live-state.store';
-import { MemoryRelayLockStore, outsideLock, type OrphanRelayLock, type RelayLockState, type RelayLockStore, type RelayStillRun } from './relay-lock.store';
+import { MemoryRelayLockStore, outsideLock, type OrphanRelayLock, type RelayLockState, type RelayLockStore, type RelayPreRun, type RelayStillRun } from './relay-lock.store';
 import type { OutcomeSink, ReportedTimestamps } from './safe-lock.service';
 import type { DesiredState, ReportedState } from './shadow-transport';
 
@@ -70,6 +70,34 @@ function isStill(kmh: number): boolean {
   return Number.isFinite(kmh) && kmh >= 0 && kmh < SAFE_LOCK_SPEED_KMH;
 }
 
+/**
+ * Uma amostra na sequência parada (`seq` é mutado). As MESMAS regras valem para a sequência da trava e para a pré-sequência
+ * mantida sem trava (é dela que a trava semeia): em movimento/velocidade desconhecida zera (e avança a ordem se o relógio é
+ * confiável); parada mais velha ou repetida é ignorada; parada rejeitada, de relógio no futuro ou de posição fraca zera;
+ * intervalo > `RELAY_MAX_SAMPLE_GAP_MS` recomeça. `counted` = a amostra entrou na sequência (vale tentar o corte).
+ */
+function advanceStillRun(seq: RelayPreRun, s: RelaySample, now: number): 'ignored' | 'reset' | 'counted' {
+  // Relógio do rastreador no futuro além da tolerância não é confiável: não fixa a ordem (senão as amostras reais seguintes seriam "velhas").
+  const trustedTs = s.deviceTs <= now + MAX_CLOCK_SKEW_MS;
+  if (!isStill(s.kmh)) {
+    // Em movimento ou velocidade desconhecida (NaN/negativa) — inclusive fora de ordem: a sequência parada recomeça.
+    seq.run = undefined;
+    if (trustedTs && (seq.newestDeviceTs === undefined || s.deviceTs > seq.newestDeviceTs)) seq.newestDeviceTs = s.deviceTs;
+    return 'reset';
+  }
+  if (seq.newestDeviceTs !== undefined && s.deviceTs <= seq.newestDeviceTs) return 'ignored'; // parada mais velha ou repetida
+  if (trustedTs) seq.newestDeviceTs = s.deviceTs;
+  if (!s.accepted || !trustedTs || s.weak) {
+    // Parada mas rejeitada (na graça, velha, relógio no futuro) ou de posição fraca = em movimento para a trava: a sequência recomeça.
+    seq.run = undefined;
+    return 'reset';
+  }
+  // Intervalo entre paradas maior que RELAY_MAX_SAMPLE_GAP_MS: não são "consecutivas" (trackers mais lentos falham seguro: did_not_stop).
+  if (seq.run && s.measuredAt - seq.run.lastAt > RELAY_MAX_SAMPLE_GAP_MS) seq.run = undefined;
+  seq.run = seq.run ? { firstAt: seq.run.firstAt, lastAt: s.measuredAt, count: seq.run.count + 1 } : { firstAt: s.measuredAt, lastAt: s.measuredAt, count: 1 };
+  return 'counted';
+}
+
 /** Parada confirmada (spec §5.1): ≥ 3 amostras paradas consecutivas, ≥ 20 s entre a primeira e a última, a última fresca. */
 export function stillConfirmed(run: RelayStillRun | undefined, now: number): boolean {
   if (!run || run.count < RELAY_STILL_MIN_SAMPLES) return false;
@@ -83,13 +111,26 @@ export function stillConfirmed(run: RelayStillRun | undefined, now: number): boo
  * `engineStop`) e espera `reported.travada = true`. 120 s sem parar → `did_not_stop` sem corte; corte sem confirmação em 120 s →
  * `timeout` e o corte pendente apagado (`desired.travada = null`; nunca `false`). Offline → `pending`; ao reconectar, recomeça (amostras novas, fora da graça).
  *
+ * Trava rápida (pré-sequência): toda telemetria de toda moto também avança uma pré-sequência parada no store (Redis
+ * `iot:relay-lock:prerun:{thing}`, TTL 60 s), mesmo sem trava, com as mesmas regras (`advanceStillRun`). Movimento (amostra ou
+ * reported), amostra rejeitada/fraca zeram a sequência; reconexão e queda/volta apagam tudo (sequência e ordem). Ao começar a
+ * espera (`begin`, inclusive no `resume` da reconexão) a trava só SEMEIA `run`/`newestDeviceTs` dela — nunca corta no pedido (a
+ * última amostra da semente pode ter até 10 s). O corte continua saindo só em `onSample`, na chegada de uma amostra parada
+ * fresca: moto parada há ≥ 20 s corta na próxima posição, em até ~10 s, em vez de esperar mais 20–30 s de amostras novas.
+ * Erro no store da pré-sequência = não semeia (marca a moto nesta instância e tenta apagar a pré-sequência); nunca derruba a trava.
+ * Vale para todas as motos (não só `relay_only`): o tipo do rastreador não está no caminho da telemetria sem uma consulta a
+ * mais, e a pré-sequência só é lida por uma trava só relé — nas outras ela custa 1 escrita a mais por amostra.
+ *
  * Invariante (testes fixos e de propriedade): `travada: true` só é gravado com a sequência parada confirmada e a velocidade
- * fresca conhecida < 3 km/h no instante da gravação.
+ * fresca conhecida < 3 km/h no instante da gravação — semeada ou não, a sequência passa pelo mesmo `stillConfirmed` e pela
+ * mesma conferência da velocidade ao vivo em `tryCut`.
  */
 export class RelayLockService {
   private readonly store: RelayLockStore;
   private readonly local = new Set<string>();
   private readonly timers = new Map<string, TimerHandle>();
+  /** Pré-sequência cuja escrita falhou nesta instância: o store pode não ter visto um reset — não semeia dela até regravar. */
+  private readonly preRunTainted = new Set<string>();
 
   constructor(
     private readonly clock: Clock,
@@ -145,11 +186,14 @@ export class RelayLockService {
     return (await this.store.get(thingName))?.phase ?? null;
   }
 
-  /** Toda telemetria da moto (aceita ou não). Só a fase `waiting_stop` usa. */
+  /**
+   * Toda telemetria da moto (aceita ou não). Sempre avança a pré-sequência (com ou sem trava, sob o lock da moto: o `begin` lê
+   * um estado coerente); a sequência da própria trava só na fase `waiting_stop`.
+   */
   async onSample(thingName: string, s: RelaySample): Promise<void> {
     if (!Number.isFinite(s.deviceTs) || !Number.isFinite(s.measuredAt)) return;
-    if (!(await this.exists(thingName))) return;
     await this.store.withLock(thingName, async () => {
+      await this.advancePreRun(thingName, s);
       const lock = await this.store.get(thingName);
       if (!lock || lock.phase !== 'waiting_stop') return;
       const now = this.clock.now();
@@ -158,33 +202,16 @@ export class RelayLockService {
         await this.onDeadline(lock);
         return;
       }
-      // Relógio do rastreador no futuro além da tolerância não é confiável: não fixa a ordem (senão as amostras reais seguintes seriam "velhas").
-      const trustedTs = s.deviceTs <= now + MAX_CLOCK_SKEW_MS;
-      if (!isStill(s.kmh)) {
-        // Em movimento ou velocidade desconhecida (NaN/negativa) — inclusive fora de ordem: a sequência parada recomeça.
-        lock.run = undefined;
-        if (trustedTs && (lock.newestDeviceTs === undefined || s.deviceTs > lock.newestDeviceTs)) lock.newestDeviceTs = s.deviceTs;
-        await this.save(lock);
-        return;
-      }
-      if (lock.newestDeviceTs !== undefined && s.deviceTs <= lock.newestDeviceTs) return; // parada mais velha ou repetida: ignorada
-      if (trustedTs) lock.newestDeviceTs = s.deviceTs;
-      if (!s.accepted || !trustedTs || s.weak) {
-        // Parada mas rejeitada (na graça, velha, relógio no futuro) ou de posição fraca = em movimento para a trava: a sequência recomeça.
-        lock.run = undefined;
-        await this.save(lock);
-        return;
-      }
-      // Intervalo entre paradas maior que RELAY_MAX_SAMPLE_GAP_MS: não são "consecutivas" (trackers mais lentos falham seguro: did_not_stop).
-      if (lock.run && s.measuredAt - lock.run.lastAt > RELAY_MAX_SAMPLE_GAP_MS) lock.run = undefined;
-      lock.run = lock.run ? { firstAt: lock.run.firstAt, lastAt: s.measuredAt, count: lock.run.count + 1 } : { firstAt: s.measuredAt, lastAt: s.measuredAt, count: 1 };
+      const step = advanceStillRun(lock, s, now);
+      if (step === 'ignored') return;
       await this.save(lock);
-      await this.tryCut(lock);
+      if (step === 'counted') await this.tryCut(lock);
     });
   }
 
-  /** `reported` (velocidade já filtrada pelo gateway): ≥ 3 km/h zera a sequência; `travada: true` confirma. */
+  /** `reported` (velocidade já filtrada pelo gateway): ≥ 3 km/h zera a sequência e a pré-sequência; `travada: true` confirma. */
   async onReported(thingName: string, reported: ReportedState, at: ReportedTimestamps = {}): Promise<void> {
+    if (reported.velocidade_kmh !== undefined && !isStill(reported.velocidade_kmh)) await this.resetPreRun(thingName, { keepOrder: true });
     if (!(await this.exists(thingName))) return;
     await this.store.withLock(thingName, async () => {
       const lock = await this.store.get(thingName);
@@ -208,8 +235,9 @@ export class RelayLockService {
     });
   }
 
-  /** Reconexão percebida (presença, lacuna, atraso de fila, volta de offline): a sequência parada e a ordem recomeçam. */
+  /** Reconexão percebida (presença, lacuna, atraso de fila, volta de offline): a sequência parada, a pré-sequência e a ordem recomeçam. */
   async onReconnected(thingName: string): Promise<void> {
+    await this.resetPreRun(thingName);
     if (!(await this.exists(thingName))) return;
     await this.store.withLock(thingName, async () => {
       const lock = await this.store.get(thingName);
@@ -221,6 +249,10 @@ export class RelayLockService {
   }
 
   async onConnectivity(thingName: string, online: boolean, state: RelayLockVehicleState): Promise<void> {
+    // Queda ou volta percebida aqui: a pré-sequência recomeça (a volta já chega depois de `onReconnected` pelo `TelemetryService`;
+    // zerar de novo deixa a regra "ao reconectar, só amostras novas" independente dessa ordem). O `resume` pela varredura
+    // (outra instância viu a volta e as amostras pós-graça) ainda semeia.
+    await this.resetPreRun(thingName);
     if (!(await this.exists(thingName))) return;
     await this.store.withLock(thingName, async () => {
       const lock = await this.store.get(thingName);
@@ -304,6 +336,11 @@ export class RelayLockService {
     });
   }
 
+  /**
+   * Começa a espera `waiting_stop` semeando a sequência da trava com a pré-sequência (sob o lock da moto, já tomado). Nunca corta
+   * aqui: a última amostra da semente pode ter até 10 s (a moto pode ter arrancado sem telemetria nova, e a ponte recusa corte com
+   * dado > 7 s). O corte sai só em `onSample`, na chegada de uma amostra parada fresca — com a semente, a próxima já pode fechar.
+   */
   private async begin(lock: RelayLockState): Promise<void> {
     const now = this.clock.now();
     lock.phase = 'waiting_stop';
@@ -311,8 +348,70 @@ export class RelayLockService {
     lock.run = undefined;
     lock.newestDeviceTs = undefined;
     lock.deadlineAt = now + (this.opts.stopTimeoutMs ?? RELAY_STOP_TIMEOUT_MS);
+    const pre = await this.readPreRun(lock.thingName);
+    if (pre?.run) lock.run = { firstAt: pre.run.firstAt, lastAt: pre.run.lastAt, count: pre.run.count };
+    if (pre?.newestDeviceTs !== undefined) lock.newestDeviceTs = pre.newestDeviceTs;
     await this.save(lock);
     this.schedule(lock);
+  }
+
+  /** Pré-sequência para semear: erro, formato inválido ou escrita perdida nesta instância = nenhuma (falha segura). */
+  private async readPreRun(thingName: string): Promise<RelayPreRun | null> {
+    if (this.preRunTainted.has(thingName)) return null;
+    try {
+      const pre = await this.store.getPreRun(thingName);
+      if (!pre || typeof pre !== 'object') return null;
+      const { run, newestDeviceTs } = pre;
+      const validRun =
+        run === undefined || (Number.isFinite(run.firstAt) && Number.isFinite(run.lastAt) && Number.isInteger(run.count) && run.count >= 1 && run.lastAt >= run.firstAt);
+      const validTs = newestDeviceTs === undefined || Number.isFinite(newestDeviceTs);
+      return validRun && validTs ? pre : null;
+    } catch (err) {
+      this.opts.onError?.({ msg: 'relay_lock_prerun_read_failed', thingName, error: (err as Error).message });
+      return null;
+    }
+  }
+
+  /** Sob o lock da moto (de `onSample`). Nunca lança: erro marca a pré-sequência desta moto como não confiável nesta instância. */
+  private async advancePreRun(thingName: string, s: RelaySample): Promise<void> {
+    try {
+      // Depois de uma escrita perdida, recomeça do zero (o store pode não ter visto um reset).
+      const pre = (this.preRunTainted.has(thingName) ? null : await this.store.getPreRun(thingName)) ?? {};
+      if (advanceStillRun(pre, s, this.clock.now()) === 'ignored') return;
+      await this.store.putPreRun(thingName, pre);
+      this.preRunTainted.delete(thingName);
+    } catch (err) {
+      await this.preRunFailed(thingName, err as Error);
+    }
+  }
+
+  /**
+   * Reconexão ou queda/volta: apaga a pré-sequência inteira (sequência e ordem). Movimento no reported (`keepOrder`): zera só a
+   * sequência e mantém `newestDeviceTs`, como a trava faz. Sob o lock da moto. Nunca lança.
+   */
+  private async resetPreRun(thingName: string, opts: { keepOrder?: boolean } = {}): Promise<void> {
+    try {
+      await this.store.withLock(thingName, async () => {
+        if (!opts.keepOrder) {
+          await this.store.clearPreRun(thingName);
+          return;
+        }
+        const pre = await this.store.getPreRun(thingName);
+        if (!pre?.run) return;
+        if (pre.newestDeviceTs === undefined) await this.store.clearPreRun(thingName);
+        else await this.store.putPreRun(thingName, { newestDeviceTs: pre.newestDeviceTs });
+      });
+      this.preRunTainted.delete(thingName);
+    } catch (err) {
+      await this.preRunFailed(thingName, err as Error);
+    }
+  }
+
+  /** Escrita/reset da pré-sequência falhou: não semeia dela nesta instância e tenta apagá-la (best-effort, sem lock). */
+  private async preRunFailed(thingName: string, err: Error): Promise<void> {
+    this.preRunTainted.add(thingName);
+    this.opts.onError?.({ msg: 'relay_lock_prerun_failed', thingName, error: err.message });
+    await this.store.clearPreRun(thingName).catch(() => undefined);
   }
 
   /** `waiting_online` → `waiting_stop` na reconexão: os comandos que ouviram `pending`/`offline` voltam a `in_progress` (L1). */
