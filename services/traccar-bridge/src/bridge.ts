@@ -108,6 +108,8 @@ export class Bridge {
    * hardware: sobrevive à reconexão (só `forget` e uma tensão válida apagam).
    */
   private readonly batteryUnreadable = new Set<string>();
+  /** Hora (relógio da ponte) da última posição recebida do Traccar por moto — só diagnóstico da recusa do corte. */
+  private readonly lastPositionAt = new Map<string, number>();
   /** Último `reported.travada` publicado (valor e hora), para M5. */
   private readonly lastTravada = new Map<string, { value: boolean; at: number }>();
   /** Último `reported.gps_economia` publicado (valor e hora): sozinho só na mudança ou no máximo 1/min. */
@@ -653,6 +655,7 @@ export class Bridge {
       this.logLimited(`${thing}|replay`, 'info', { msg: 'traccar_replay_status_ignored', thingName: thing });
     }
     const now = this.now();
+    this.lastPositionAt.set(thing, now);
     // Replay de conexão já saiu sem `result` em `p`: não é resposta nova.
     // I2: com console pendente, uma resposta de texto sem o estado do relé pode ser do console — não é ack do comando de motor.
     const consolePending = this.consoleQueue.has(thing);
@@ -800,6 +803,13 @@ export class Bridge {
     }
   }
 
+  /** Diagnóstico da recusa do corte (sem dado pessoal): idade da última posição guardada e da última chegada do Traccar. */
+  private cutDebug(thing: string): Record<string, unknown> {
+    const last = this.mem(thing).last;
+    const now = this.now();
+    return { lastAgeMs: last ? now - Math.min(last.fixTime, now) : null, lastSpeedKmh: last?.speedKmh ?? null, lastPositionAgeMs: this.lastPositionAt.has(thing) ? now - (this.lastPositionAt.get(thing) as number) : null };
+  }
+
   /**
    * Todo delta passa pela segunda guarda (`planDeltaFor`); `travada` null/ausente/não booleana não vira comando.
    * O aparelho do thing é resolvido UMA vez (B-M4): o mesmo vale para o plano e para o envio.
@@ -809,7 +819,7 @@ export class Bridge {
     const device = this.deviceOf(thing);
     const online = device?.status === 'online';
     const { actions, refusal } = planDeltaFor(delta, { online, mem: this.mem(thing), now: this.now(), lastStopSentAt: this.stopSentAt.get(thing) });
-    if (refusal && refusal !== 'already_blocked') this.log.warn({ msg: 'engine_stop_refused', thingName: thing, reason: refusal });
+    if (refusal && refusal !== 'already_blocked') this.log.warn({ msg: 'engine_stop_refused', thingName: thing, reason: refusal, ...this.cutDebug(thing) });
     await this.execute(thing, actions, device);
   }
 
@@ -881,7 +891,7 @@ export class Bridge {
         : cutRefusal({ online: this.devices.get(device.id)?.status === 'online', mem: this.mem(thing), now: this.now(), lastStopSentAt: this.stopSentAt.get(thing) });
     if (refusal) {
       // `already_blocked` aqui também é recusa: o eco travada:true só sai pelo plano.
-      this.log.warn({ msg: 'engine_stop_refused', thingName: thing, reason: refusal });
+      this.log.warn({ msg: 'engine_stop_refused', thingName: thing, reason: refusal, ...this.cutDebug(thing) });
       return;
     }
     let sent: 'sent' | 'queued';
