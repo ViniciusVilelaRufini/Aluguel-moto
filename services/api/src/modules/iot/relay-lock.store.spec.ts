@@ -1,5 +1,5 @@
 import { MemoryRedisStore } from '../../redis/redis-store';
-import { MemoryRelayLockStore, RedisRelayLockStore, type RelayLockState, type RelayLockStore } from './relay-lock.store';
+import { MemoryRelayLockStore, RedisRelayLockStore, RELAY_PRERUN_TTL_MS, type RelayLockState, type RelayLockStore } from './relay-lock.store';
 
 const state = (over: Partial<RelayLockState> = {}): RelayLockState => ({ id: 'l1', thingName: 'moto-0901', commandIds: ['c1'], phase: 'waiting_stop', ...over });
 
@@ -35,6 +35,37 @@ describe.each<[string, () => RelayLockStore]>([
       s.withLock('moto-0901', async () => { order.push('b1'); }),
     ]);
     expect(order).toEqual(['a1', 'a2', 'b1']);
+  });
+});
+
+describe.each<[string, () => RelayLockStore]>([
+  ['memória', () => new MemoryRelayLockStore()],
+  ['Redis', () => new RedisRelayLockStore(new MemoryRedisStore())],
+])('RelayLockStore pré-sequência (%s)', (_name, make) => {
+  it('put/get/clear da pré-sequência devolve cópia e não aparece no scan', async () => {
+    const s = make();
+    expect(await s.getPreRun('moto-0901')).toBeNull();
+    const pre = { run: { firstAt: 1, lastAt: 2, count: 2 }, newestDeviceTs: 2 };
+    await s.putPreRun('moto-0901', pre);
+    pre.run.count = 99;
+    expect(await s.getPreRun('moto-0901')).toEqual({ run: { firstAt: 1, lastAt: 2, count: 2 }, newestDeviceTs: 2 });
+    expect(await s.scan()).toEqual({ active: [], orphans: [] });
+    await s.clearPreRun('moto-0901');
+    expect(await s.getPreRun('moto-0901')).toBeNull();
+  });
+});
+
+describe('RedisRelayLockStore pré-sequência', () => {
+  it('chave própria com TTL curto; JSON ilegível = sem pré-sequência', async () => {
+    const redis = new MemoryRedisStore();
+    const set = jest.spyOn(redis, 'set');
+    const s = new RedisRelayLockStore(redis);
+    await s.putPreRun('moto-0901', { newestDeviceTs: 5 });
+    expect(set).toHaveBeenCalledWith('iot:relay-lock:prerun:moto-0901', JSON.stringify({ newestDeviceTs: 5 }), RELAY_PRERUN_TTL_MS);
+    expect(RELAY_PRERUN_TTL_MS).toBeLessThanOrEqual(60_000);
+    await redis.set('iot:relay-lock:prerun:moto-0901', '{x');
+    expect(await s.getPreRun('moto-0901')).toBeNull();
+    set.mockRestore();
   });
 });
 

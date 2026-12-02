@@ -130,6 +130,25 @@ describe('Bridge (Traccar falso + broker em memória)', () => {
     expect(validTelemetry(t)).toBe(true);
   });
 
+  it('âncora parada: moto parada com jitter publica a média (lat/lng estáveis); em movimento sai a crua', async () => {
+    c = await start();
+    const lats = [-23.5614, -23.56133, -23.56146]; // ~0, +8 m, -6 m
+    const attrs = { blocked: false, ignition: false, rssi: 4, power: 72, sat: 9 };
+    c.traccar.push({
+      positions: [
+        ...lats.map((latitude, i) => position({ id: 20 + i, deviceId: 1, fixTime: iso(T0 - 30_000 + i * 10_000), serverTime: iso(T0), latitude, speed: 0, attributes: attrs })),
+        position({ id: 23, deviceId: 1, fixTime: iso(T0 - 1_000), serverTime: iso(T0), latitude: -23.5617, speed: 10.79914, attributes: { ...attrs, ignition: true } }),
+      ],
+    });
+    await waitFor(() => out(c, `motos/${T}/telemetria`).length === 4);
+    const t = out(c, `motos/${T}/telemetria`);
+    const mean = (n: number) => lats.slice(0, n).reduce((s, x) => s + x, 0) / n;
+    t.slice(0, 3).forEach((x, i) => expect(x.lat).toBeCloseTo(mean(i + 1), 9));
+    expect(t.map((x) => x.velocidade_kmh)).toEqual([0, 0, 0, 20]);
+    expect(t[3].lat).toBe(-23.5617);
+    for (const x of t) expect(validTelemetry(x)).toBe(true);
+  });
+
   it('inválida/outdated não vira telemetria; dispositivo fora do registro é descartado e o log não tem o IMEI completo', async () => {
     c = await start();
     c.traccar.push({ positions: [position({ id: 11, deviceId: 1, fixTime: iso(T0), valid: false }), position({ id: 12, deviceId: 1, fixTime: iso(T0 + 1), outdated: true }), position({ id: 13, deviceId: 2, fixTime: iso(T0) })] });

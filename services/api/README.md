@@ -84,7 +84,17 @@ espera 3 telemetrias aceitas < 3 km/h cobrindo ≥ 20 s, no máximo 12 s entre d
 `RELAY_STILL_MIN_SPAN_MS`, `RELAY_MAX_SAMPLE_GAP_MS`; a última fresca, ≤ 10 s) e grava `travada: true` uma vez — regra da
 bancada do J16 (TIMER mínimo de 10 s; `docs/decisoes.md`, 2026-11-03); 120 s sem parar → `did_not_stop` sem corte;
 corte sem confirmação em 120 s → `timeout` e o corte pendente apagado (`travada: null`; nunca `travada: false`, que soltaria
-uma moto cortada cujo status só atrasou). `speed_limit` e `horn` → `unsupported_by_tracker`. O fluxo
+uma moto cortada cujo status só atrasou). **Trava rápida (pré-sequência):** toda telemetria de toda moto avança, mesmo sem
+trava, uma pré-sequência parada com as mesmas regras (Redis `iot:relay-lock:prerun:{thing}`, TTL 60 s, `RELAY_PRERUN_TTL_MS`);
+movimento (telemetria ou `reported`) e amostra rejeitada/fraca zeram a sequência (o `reported` mantém a ordem,
+`newestDeviceTs`); reconexão e queda/volta apagam tudo. Ao começar a espera (pedido online, ou a volta de `waiting_online` pela
+varredura) a trava só **semeia** a sequência dela daí — nunca corta no pedido (a última amostra da semente pode ter até 10 s, e a
+ponte recusa corte com dado > 7 s). O corte continua saindo só na chegada de uma telemetria parada fresca, com a sequência
+confirmada e a velocidade ao vivo fresca < 3 km/h: moto parada há ≥ 20 s corta na próxima posição, em até ~10 s (antes,
+20–30 s). Erro no Redis da pré-sequência = não semeia nesta instância e tenta apagá-la (log
+`relay_lock_prerun_failed`/`relay_lock_prerun_read_failed`); a trava segue o fluxo normal. Custo: por telemetria, o lock por
+moto + 1 leitura + 1 escrita no Redis; por `reported` em movimento, o lock + 1 leitura (+ 1 escrita se havia sequência).
+`speed_limit` e `horn` → `unsupported_by_tracker`. O fluxo
 `speed_control` (`SafeLockService`) não muda. Spec: `docs/superpowers/specs/2026-10-27-volti-rastreador-gt06-relay-only.md`.
 **Qualidade do GPS (bancada 2026-11-04).** Telemetria com `satelites` conhecido abaixo de 5 (`MIN_GPS_SATELLITES`,
 `mqtt-contract.ts`) é **posição fraca**: fica no mapa e no trajeto, mas parada não conta para a trava só relé (`RelaySample.weak`:

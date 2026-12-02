@@ -23,6 +23,15 @@ Para a API nada muda: mesmos tópicos (`packages/contracts/mqtt.md`), mesmos sch
 - **Qualidade do GPS (bancada 2026-11-04):** posição com `sat` conhecido abaixo de 5 (`MIN_GPS_SATELLITES`, `contract.ts`) é
   **fraca**: sai na telemetria (com `satelites`), mas parada não é amostra parada da segunda guarda (`last` some → `no_position`;
   só dificulta o corte) e não entra no alerta de movimento travada. Sem `sat` (simulador), como antes.
+- **Âncora parada (posição publicada estável):** parado, o fix bom do J16 passeia ~5–10 m e o fraco salta dezenas de metros.
+  Com velocidade < 3 km/h, a `lat`/`lng` **publicadas** são a média das posições boas paradas recentes (no máximo as últimas 30,
+  `STILL_ANCHOR_MAX_SAMPLES`, ~5 min a cada 10 s: média móvel que converge para a posição atual) dentro de 25 m
+  (`STILL_ANCHOR_RADIUS_M`) da média. Boa parada fora do raio **reancora** nela (moto empurrada/arrastada devagar); fraca parada
+  publica a âncora sem entrar na média (sem âncora, a crua). Velocidade ≥ 3 km/h publica a crua e limpa a âncora; reconexão
+  (`markReconnected`), posição nova sem fix, heartbeat com o GPS desligado, telemetria fora do schema ou mais de 60 s
+  (`LOCK_ANCHOR_MAX_GAP_MS`) desde a última posição parada (boa ou fraca) também limpam. Só `lat`/`lng` mudam: `velocidade_kmh`,
+  `timestamp` e `satelites` são os do fix real, e a segunda guarda do corte (`last`) e os alarmes (`movimento_sem_aluguel`,
+  âncora do movimento travada, última boa travada) usam **sempre** as coordenadas cruas.
 - **Modo de economia do GPS:** o decoder GT06 do Traccar grava o byte terminal info cru do status/heartbeat 0x13 em
   `attributes.status` (`Position.KEY_STATUS`; além de `ignition` = bit 1, `charge` = bit 2, `blocked` = bit 7). O bit 6
   (rastreamento GPS ligado) só existe nesse byte. Com a ACC desligada e `Slp:1` o J16 liga o GPS por ~5 min e desliga por 10–70

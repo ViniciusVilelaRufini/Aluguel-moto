@@ -40,6 +40,18 @@ describe('classifyConsoleText', () => {
       expect(classifyConsoleText(t)).toEqual({ ok: false, reason: 'Intervalos permitidos: 5–60 s em movimento e 10–3600 s parado.' });
     },
   );
+  it.each(['ANGLEREP#', 'anglerep#'])('%s (consulta da posição nas curvas) → read', (t) => {
+    expect(classifyConsoleText(t)).toMatchObject({ ok: true, keyword: 'ANGLEREP', risk: 'read' });
+  });
+  it.each(['ANGLEREP,ON,30,3#', 'anglerep,on,15,2#', 'ANGLEREP,ON,180,5#', 'ANGLEREP,OFF#'])('%s (posição extra nas curvas) → change', (t) => {
+    expect(classifyConsoleText(t)).toMatchObject({ ok: true, keyword: 'ANGLEREP', risk: 'change' });
+  });
+  it.each(['ANGLEREP,ON#', 'ANGLEREP,ON,9,3#', 'ANGLEREP,ON,181,3#', 'ANGLEREP,ON,30,1#', 'ANGLEREP,ON,30,6#', 'ANGLEREP,ON,30#', 'ANGLEREP,OFF,30,3#', 'ANGLEREP,X,30,3#', 'ANGLEREP,ON,30,3,1#'])(
+    '%s fora do formato → recusado',
+    (t) => {
+      expect(classifyConsoleText(t)).toEqual({ ok: false, reason: 'Use ANGLEREP,ON,<ângulo 10–180>,<tempo 2–5 s># ou ANGLEREP,OFF#.' });
+    },
+  );
   it.each(['RELAY,1#', 'relay,1#', 'Relay,0#', 'dyd#', 'DYD,000000#', 'HFYD#', 'hfyd,000000#', 'STOP#', 'RESUME#', 'resume#'])(
     'relé/motor (%s) nunca pelo console: aponta para Bloquear/Desbloquear',
     (t) => {

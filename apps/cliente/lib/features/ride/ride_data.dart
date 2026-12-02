@@ -111,6 +111,13 @@ String? lastSystemMessage(Iterable<RentalEvent> events) {
 /// posicao a cada 5-10 s em aluguel.
 const kGpsStaleSeconds = 30;
 
+/// Relogio monotonico da animacao do marcador da moto (`VehicleMotion`). Os testes
+/// trocam por um relogio controlado.
+final motionClockProvider = Provider<Duration Function()>((ref) {
+  final sw = Stopwatch()..start();
+  return () => sw.elapsed;
+});
+
 /// Velocidade abaixo da qual a trava segura corta (CLAUDE.md: travar so abaixo
 /// de 3 km/h).
 const kSafeLockSpeedKmh = 3.0;

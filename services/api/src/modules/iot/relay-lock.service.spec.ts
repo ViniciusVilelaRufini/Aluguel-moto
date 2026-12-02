@@ -367,3 +367,256 @@ describe('RelayLockService: trava depois de instalar (N1, freeVehicleId)', () =>
     expect(s.cuts()).toHaveLength(1);
   });
 });
+
+describe('RelayLockService: pré-sequência parada antes do pedido (trava rápida)', () => {
+  /** Telemetrias paradas a cada 10 s (cadência do J16) ANTES de existir trava: `n` amostras, a última agora. */
+  const parkedBefore = async (s: ReturnType<typeof setup>, n: number) => {
+    for (let i = 0; i < n; i++) {
+      if (i > 0) await s.clock.advance(10_000);
+      await s.sample(0);
+    }
+  };
+
+  /** A próxima posição do J16 (10 s depois), parada e fresca. */
+  const nextStill = async (s: ReturnType<typeof setup>) => {
+    await s.clock.advance(10_000);
+    await s.sample(0);
+  };
+
+  it('moto parada há ≥ 20 s antes do pedido → semeia, NÃO corta no start; corta na próxima amostra parada fresca, uma única vez', async () => {
+    const s = setup();
+    await parkedBefore(s, 3); // 0, 10, 20 s
+    expect(await s.svc.start({ commandId: 'c1', thingName: T }, s.state)).toEqual({ commandId: 'c1', status: 'in_progress' });
+    expect(s.desired).toEqual([]); // a última da semente pode ter até 10 s: nunca corta no pedido
+    expect(await s.store.get(T)).toMatchObject({ phase: 'waiting_stop', run: { firstAt: T0, lastAt: T0 + 20_000, count: 3 }, newestDeviceTs: T0 + 20_000 });
+    await nextStill(s);
+    expect(s.desired).toEqual([{ at: T0 + 30_000, desired: { travada: true } }]); // 1 amostra nova, não 3
+    await nextStill(s);
+    expect(s.cuts()).toHaveLength(1);
+  });
+
+  it('semeada, mas a próxima amostra é em movimento → não corta; recomeça e exige 3 paradas novas', async () => {
+    const s = setup();
+    await parkedBefore(s, 3);
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    await s.clock.advance(5_000);
+    await s.sample(6);
+    expect(s.desired).toEqual([]);
+    await nextStill(s); // 35 s
+    await nextStill(s); // 45 s
+    expect(s.desired).toEqual([]);
+    await nextStill(s); // 55 s: 35, 45, 55
+    expect(s.cuts()).toHaveLength(1);
+  });
+
+  it('parada há só 10 s antes do pedido → não corta no start; a sequência semeada completa com a próxima amostra', async () => {
+    const s = setup();
+    await parkedBefore(s, 2); // 0, 10 s
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    expect(s.desired).toEqual([]);
+    await s.clock.advance(10_000);
+    await s.sample(0);
+    expect(s.desired).toEqual([{ at: T0 + 20_000, desired: { travada: true } }]);
+  });
+
+  it('amostra em movimento antes do pedido → não semeia (precisa de 3 paradas novas cobrindo 20 s)', async () => {
+    const s = setup();
+    await parkedBefore(s, 3);
+    await s.clock.advance(2_000);
+    await s.sample(5);
+    await s.clock.advance(1_000);
+    s.known.set(T, 0);
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    expect(s.desired).toEqual([]);
+    await parkedBefore(s, 2);
+    expect(s.desired).toEqual([]);
+    await s.clock.advance(10_000);
+    await s.sample(0);
+    expect(s.cuts()).toHaveLength(1);
+  });
+
+  it('reported em movimento antes do pedido zera a sequência da pré-sequência e mantém a ordem (newestDeviceTs)', async () => {
+    const s = setup();
+    await parkedBefore(s, 3); // newest = T0 + 20 s
+    await s.svc.onReported(T, { velocidade_kmh: 12 });
+    expect(await s.store.getPreRun(T)).toEqual({ newestDeviceTs: T0 + 20_000 });
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    // Parada 1 ms mais velha que a mais nova já vista: ignorada (se contasse, fecharia a sequência 1 amostra antes).
+    await s.sample(0, { deviceTs: T0 + 19_999, measuredAt: T0 + 19_999 });
+    await nextStill(s); // 30 s
+    await nextStill(s); // 40 s
+    expect(s.desired).toEqual([]);
+    await nextStill(s); // 50 s: 30, 40, 50
+    expect(s.cuts()).toHaveLength(1);
+  });
+
+  it('reported parado não mexe na pré-sequência', async () => {
+    const s = setup();
+    await parkedBefore(s, 3);
+    await s.svc.onReported(T, { velocidade_kmh: 1 });
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    await nextStill(s);
+    expect(s.cuts()).toHaveLength(1);
+  });
+
+  it('reconexão apaga a pré-sequência (sequência e ordem)', async () => {
+    const s = setup();
+    await parkedBefore(s, 3);
+    await s.svc.onReconnected(T);
+    expect(await s.store.getPreRun(T)).toBeNull();
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    await nextStill(s);
+    expect(s.desired).toEqual([]);
+  });
+
+  it('queda (offline) apaga a pré-sequência', async () => {
+    const s = setup();
+    await parkedBefore(s, 3);
+    await s.svc.onConnectivity(T, false, { online: false });
+    expect(await s.store.getPreRun(T)).toBeNull();
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    await nextStill(s);
+    expect(s.desired).toEqual([]);
+  });
+
+  it('amostra fraca (poucos satélites) zera a pré-sequência', async () => {
+    const s = setup();
+    await parkedBefore(s, 2);
+    await s.clock.advance(10_000);
+    await s.sample(0, { weak: true });
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    await nextStill(s);
+    expect(s.desired).toEqual([]);
+  });
+
+  it('amostra parada rejeitada (graça/velha) zera a pré-sequência', async () => {
+    const s = setup();
+    await parkedBefore(s, 2);
+    await s.clock.advance(10_000);
+    await s.sample(0, { accepted: false });
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    await nextStill(s);
+    expect(s.desired).toEqual([]);
+  });
+
+  it('intervalo > 12 s entre paradas antes do pedido → a pré-sequência recomeça', async () => {
+    const s = setup();
+    await parkedBefore(s, 2);
+    await s.clock.advance(12_001);
+    await s.sample(0);
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    await nextStill(s);
+    expect(s.desired).toEqual([]);
+  });
+
+  it('pré-sequência velha (última > SPEED_FRESH_MS) não corta na hora; a próxima amostra dentro do intervalo completa', async () => {
+    const s = setup();
+    await parkedBefore(s, 3);
+    await s.clock.advance(SPEED_FRESH_MS + 1);
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    expect(s.desired).toEqual([]);
+    await s.sample(0); // 11 s depois da última: ainda consecutiva (≤ 12 s)
+    expect(s.cuts()).toHaveLength(1);
+  });
+
+  it('semeada e a próxima parada chega, mas a velocidade ao vivo é desconhecida/em movimento → não corta', async () => {
+    const s = setup();
+    await parkedBefore(s, 3);
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    await s.clock.advance(10_000);
+    s.known.set(T, null);
+    await s.svc.onSample(T, { kmh: 0, deviceTs: s.clock.now(), measuredAt: s.clock.now(), accepted: true });
+    expect(s.desired).toEqual([]);
+    await s.clock.advance(5_000);
+    s.known.set(T, 4);
+    await s.svc.onSample(T, { kmh: 0, deviceTs: s.clock.now(), measuredAt: s.clock.now(), accepted: true });
+    expect(s.desired).toEqual([]);
+  });
+
+  it('amostra parada mais velha que a pré-sequência não conta', async () => {
+    const s = setup();
+    await parkedBefore(s, 2);
+    await s.sample(0, { deviceTs: s.clock.now() - 30_000, measuredAt: s.clock.now() - 30_000 });
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    expect(s.desired).toEqual([]);
+    await s.clock.advance(10_000);
+    await s.sample(0);
+    expect(s.cuts()).toHaveLength(1); // 2 paradas antes + 1 depois = 3 em 20 s (a velha foi ignorada, não somou)
+  });
+
+  it('volta percebida aqui (onConnectivity online) zera a pré-sequência: ao reconectar, só amostras novas', async () => {
+    const s = setup({ online: false });
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    await parkedBefore(s, 3);
+    await s.svc.onConnectivity(T, true, { online: true });
+    expect(s.cuts()).toEqual([]);
+  });
+
+  it('resume pela varredura (outra instância viu a volta e as amostras) semeia da pré-sequência compartilhada; corta na próxima amostra', async () => {
+    const clock = new FakeClock(T0);
+    const desired: DesiredState[] = [];
+    const outcomes: CommandOutcome[] = [];
+    const known = new Map<string, number | null>();
+    const store = new RedisRelayLockStore(new MemoryRedisStore());
+    const opts = { store, knownSpeed: (t: string) => known.get(t) ?? null, probe: async () => ({ online: true }) };
+    const transport = { updateDesired: async (_t: string, d: DesiredState) => void desired.push(d) };
+    const a = new RelayLockService(clock, transport, (o) => outcomes.push(o), opts);
+    const b = new RelayLockService(clock, transport, (o) => outcomes.push(o), opts);
+    expect(await a.start({ commandId: 'c1', thingName: T }, { online: false })).toEqual({ commandId: 'c1', status: 'pending', reason: 'offline' });
+    for (let i = 0; i < 3; i++) {
+      if (i > 0) await clock.advance(10_000);
+      known.set(T, 0);
+      await b.onSample(T, { kmh: 0, deviceTs: clock.now(), measuredAt: clock.now(), accepted: true });
+    }
+    expect(desired).toEqual([]);
+    await a.sweep();
+    expect(outcomes).toEqual([{ commandId: 'c1', status: 'in_progress' }]);
+    expect(desired).toEqual([]); // nunca no pedido/resume
+    await clock.advance(10_000);
+    await b.onSample(T, { kmh: 0, deviceTs: clock.now(), measuredAt: clock.now(), accepted: true });
+    expect(desired).toEqual([{ travada: true }]);
+  });
+
+  it('erro no store da pré-sequência → não semeia e a trava segue pelo fluxo normal', async () => {
+    const clock = new FakeClock(T0);
+    const desired: DesiredState[] = [];
+    const errors: Array<Record<string, unknown>> = [];
+    let clears = 0;
+    class Broken extends MemoryRelayLockStore {
+      override async getPreRun(): Promise<never> {
+        throw new Error('redis fora');
+      }
+      override async putPreRun(): Promise<never> {
+        throw new Error('redis fora');
+      }
+      override async clearPreRun(thingName: string): Promise<void> {
+        clears++;
+        await super.clearPreRun(thingName);
+      }
+    }
+    const known = new Map<string, number | null>();
+    const svc = new RelayLockService(clock, { updateDesired: async (_t, d) => void desired.push(d) }, () => undefined, {
+      store: new Broken(),
+      knownSpeed: (t) => known.get(t) ?? null,
+      onError: (e) => errors.push(e),
+    });
+    const sample = async (kmh: number) => {
+      known.set(T, kmh);
+      await svc.onSample(T, { kmh, deviceTs: clock.now(), measuredAt: clock.now(), accepted: true });
+    };
+    await sample(0);
+    await clock.advance(10_000);
+    await sample(0);
+    await clock.advance(10_000);
+    await sample(0);
+    expect(await svc.start({ commandId: 'c1', thingName: T }, { online: true })).toEqual({ commandId: 'c1', status: 'in_progress' });
+    expect(desired).toEqual([]);
+    expect(errors.length).toBeGreaterThan(0);
+    expect(clears).toBeGreaterThan(0); // falha de escrita → apaga best-effort
+    for (let i = 0; i < 3; i++) {
+      await clock.advance(10_000);
+      await sample(0);
+    }
+    expect(desired).toEqual([{ travada: true }]);
+  });
+});

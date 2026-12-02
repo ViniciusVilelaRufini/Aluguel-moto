@@ -1,8 +1,13 @@
 import { LocalMutex, outsideLock, RedisMutex } from '../../redis/redis-mutex';
 import type { RedisStore } from '../../redis/redis-store';
 
-/** Prefixo das chaves da trava só relé no Redis (`{prefix}:{thing}`, `{prefix}:index`, `{prefix}:lock:{thing}`). */
+/** Prefixo das chaves da trava só relé no Redis (`{prefix}:{thing}`, `{prefix}:index`, `{prefix}:lock:{thing}`, `{prefix}:prerun:{thing}`). */
 export const RELAY_LOCK_PREFIX = 'iot:relay-lock';
+/**
+ * TTL da pré-sequência parada no Redis: só coleta de lixo (motos que somem). A validade de verdade vem das próprias regras — o
+ * intervalo máximo entre paradas (12 s) e o frescor da última (10 s) —, então 60 s nunca deixa uma sequência velha cortar.
+ */
+export const RELAY_PRERUN_TTL_MS = 60_000;
 
 export type RelayLockPhase = 'waiting_online' | 'waiting_stop' | 'cutting';
 
@@ -11,6 +16,15 @@ export interface RelayStillRun {
   firstAt: number;
   lastAt: number;
   count: number;
+}
+
+/**
+ * Pré-sequência parada da moto mantida **sem** trava em curso, com as mesmas regras da sequência da trava (`RelayLockService`):
+ * a trava que começa semeia `run`/`newestDeviceTs` daqui e pode cortar na hora se a moto já está parada de forma confirmada.
+ */
+export interface RelayPreRun {
+  run?: RelayStillRun;
+  newestDeviceTs?: number;
 }
 
 /**
@@ -59,6 +73,10 @@ export interface RelayLockStore {
   /** Sob o lock da moto: o índice ainda guarda `lockId` e não há estado (relido agora, não o do `scan`). */
   isOrphan(thingName: string, lockId: string): Promise<boolean>;
   withLock<T>(thingName: string, fn: () => Promise<T>): Promise<T>;
+  /** Pré-sequência parada (sem trava). Erro propaga: o serviço trata como "sem pré-sequência" (não semeia). */
+  getPreRun(thingName: string): Promise<RelayPreRun | null>;
+  putPreRun(thingName: string, pre: RelayPreRun): Promise<void>;
+  clearPreRun(thingName: string): Promise<void>;
 }
 
 export { outsideLock };
@@ -68,6 +86,7 @@ const clone = (s: RelayLockState): RelayLockState => JSON.parse(JSON.stringify(s
 /** Um processo (testes). Guarda cópias, como o Redis: mexer no objeto devolvido não muda o guardado. */
 export class MemoryRelayLockStore implements RelayLockStore {
   private readonly states = new Map<string, RelayLockState>();
+  private readonly preRuns = new Map<string, string>();
   private readonly mutex = new LocalMutex();
 
   async get(thingName: string) {
@@ -90,11 +109,23 @@ export class MemoryRelayLockStore implements RelayLockStore {
   withLock<T>(thingName: string, fn: () => Promise<T>): Promise<T> {
     return this.mutex.run(thingName, fn);
   }
+  /** Sem TTL (testes): as regras (intervalo ≤ 12 s, última ≤ 10 s) já invalidam uma pré-sequência velha. */
+  async getPreRun(thingName: string): Promise<RelayPreRun | null> {
+    const raw = this.preRuns.get(thingName);
+    return raw ? (JSON.parse(raw) as RelayPreRun) : null;
+  }
+  async putPreRun(thingName: string, pre: RelayPreRun) {
+    this.preRuns.set(thingName, JSON.stringify(pre));
+  }
+  async clearPreRun(thingName: string) {
+    this.preRuns.delete(thingName);
+  }
 }
 
 /**
  * Redis (várias instâncias): estado em `iot:relay-lock:{thing}` (JSON, sem TTL; só o fim da trava apaga), índice
  * `iot:relay-lock:index` (hash thing → { lockId, phase, commandIds }) gravado junto, e lock por moto `iot:relay-lock:lock:{thing}`.
+ * Pré-sequência parada em `iot:relay-lock:prerun:{thing}` (JSON, TTL `RELAY_PRERUN_TTL_MS`; fora do índice e do scan).
  * Erro do Redis propaga: quem chama não publica nada (falha fechada — nunca corta sem estado).
  */
 export class RedisRelayLockStore implements RelayLockStore {
@@ -174,5 +205,27 @@ export class RedisRelayLockStore implements RelayLockStore {
 
   withLock<T>(thingName: string, fn: () => Promise<T>): Promise<T> {
     return this.mutex.run(`${this.prefix}:lock:${thingName}`, fn);
+  }
+
+  private preRunKey(thingName: string) {
+    return `${this.prefix}:prerun:${thingName}`;
+  }
+
+  async getPreRun(thingName: string): Promise<RelayPreRun | null> {
+    const raw = await this.redis.get(this.preRunKey(thingName));
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as RelayPreRun;
+    } catch {
+      return null; // ilegível = sem pré-sequência (não semeia)
+    }
+  }
+
+  async putPreRun(thingName: string, pre: RelayPreRun): Promise<void> {
+    await this.redis.set(this.preRunKey(thingName), JSON.stringify(pre), RELAY_PRERUN_TTL_MS);
+  }
+
+  async clearPreRun(thingName: string): Promise<void> {
+    await this.redis.del(this.preRunKey(thingName));
   }
 }

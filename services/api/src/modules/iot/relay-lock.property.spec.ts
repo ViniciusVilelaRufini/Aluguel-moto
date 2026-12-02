@@ -36,7 +36,8 @@ type Step =
   | { kind: 'presence'; afterMs: number }
   | { kind: 'offline'; afterMs: number }
   | { kind: 'unlock'; afterMs: number }
-  | { kind: 'silence'; afterMs: number };
+  | { kind: 'silence'; afterMs: number }
+  | { kind: 'lock'; afterMs: number };
 
 const anySpeed = fc.oneof(
   fc.double({ min: 0, max: 2.99, noNaN: true }),
@@ -72,6 +73,8 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   { weight: 1, arbitrary: fc.record({ kind: fc.constant('offline' as const), afterMs: fc.integer({ min: 0, max: 3_000 }) }) },
   { weight: 1, arbitrary: fc.record({ kind: fc.constant('unlock' as const), afterMs: fc.integer({ min: 0, max: 3_000 }) }) },
   { weight: 1, arbitrary: fc.record({ kind: fc.constant('silence' as const), afterMs: fc.integer({ min: 10_000, max: 40_000 }) }) },
+  /** Pedido de lock (no modo `lockOnDemand`, o único momento em que uma trava começa — exercita a semente da pré-sequência). */
+  { weight: 2, arbitrary: fc.record({ kind: fc.constant('lock' as const), afterMs: fc.integer({ min: 0, max: 3_000 }) }) },
 );
 
 /** Parada de verdade (spec §5): número finito, não negativo e < 3. Qualquer outra coisa = em movimento. */
@@ -152,7 +155,8 @@ class World {
 
 /**
  * Oráculo (spec §5.1 com as regras endurecidas do log de decisões): no instante em que `travada: true` é gravado,
- * - a gravação sai durante a entrega de uma telemetria parada, fresca (≤ 10 s) e fora da graça da última reconexão;
+ * - a gravação sai durante a entrega de uma telemetria parada, fresca (≤ 10 s) e fora da graça da última reconexão (também com a
+ *   trava rápida: a semente da pré-sequência nunca corta no pedido, só na chegada da próxima amostra parada);
  * - a última velocidade conhecida desde a reconexão (maior hora de medição, telemetria ou `reported`) é parada;
  * - existe uma sequência parada: a partir da gravação, para trás, sem nenhuma mensagem em movimento/desconhecida nem mensagem na
  *   graça no meio, com ≥ 3 telemetrias frescas, medidas depois da reconexão, cobrindo ≥ 20 s e sem intervalo > 12 s entre elas
@@ -194,7 +198,11 @@ interface ScenarioResult {
   nonCutTravadaWrites: number;
 }
 
-async function runScenario(steps: Step[], opts: { onlyMoving?: boolean } = {}): Promise<ScenarioResult> {
+/**
+ * `lockOnDemand`: a trava só começa nos passos `lock` (não logo no início nem depois de cada passo) — a moto passa longos
+ * trechos sem trava e o pedido semeia da pré-sequência (trava rápida).
+ */
+async function runScenario(steps: Step[], opts: { onlyMoving?: boolean; lockOnDemand?: boolean } = {}): Promise<ScenarioResult> {
   const clock = new FakeClock(T0);
   const events = new EventEmitter2();
   const world = new World(clock);
@@ -264,7 +272,7 @@ async function runScenario(steps: Step[], opts: { onlyMoving?: boolean } = {}): 
   };
   world.presence(true);
   await svc.presence(T, true);
-  await relock();
+  if (!opts.lockOnDemand) await relock();
   const moving = (kmh: number) => (opts.onlyMoving && still(kmh) ? 3 + kmh : kmh);
   for (const s of steps) {
     await clock.advance(s.afterMs);
@@ -297,7 +305,7 @@ async function runScenario(steps: Step[], opts: { onlyMoving?: boolean } = {}): 
       void gw.unlock({ commandId: `u${++n}`, thingName: T, authority: 'staff', controlMode: 'relay_only' }).catch(() => undefined);
       await settle();
     }
-    await relock();
+    if (!opts.lockOnDemand || s.kind === 'lock') await relock();
   }
   // Deixa os prazos em curso vencerem: nenhum corte depois do prazo (o desfecho não grava `travada: true`).
   await clock.advance(RELAY_STOP_TIMEOUT_MS * 2);
@@ -326,6 +334,42 @@ describe('relay_only: invariante de segurança (spec GT06 §5, teste de propried
       fcParams(200),
     );
   }, 120_000);
+
+  it('trava pedida a qualquer momento (pré-sequência semeada): mesmo invariante — nunca corta sem parada confirmada no instante', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 80, size: 'max' }), async (steps) => {
+        const { violations } = await runScenario(steps, { lockOnDemand: true });
+        expect(violations).toEqual([]);
+      }),
+      fcParams(200),
+    );
+  }, 120_000);
+
+  it('trava pedida a qualquer momento, só amostras em movimento → nunca corta', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 80, size: 'max' }), async (steps) => {
+        const { cuts } = await runScenario(steps, { onlyMoving: true, lockOnDemand: true });
+        expect(cuts).toBe(0);
+      }),
+      fcParams(150),
+    );
+  }, 120_000);
+
+  it('sanidade da trava rápida: parada há 30 s quando o lock chega → não corta no pedido; corta na próxima amostra parada', async () => {
+    const parkedThenLock: Step[] = [
+      { kind: 'parked', afterMs: 10_000, count: 4, everyMs: 10_000, kmh: 0, skewMs: 0 },
+      { kind: 'lock', afterMs: 1_000 },
+    ];
+    const atRequest = await runScenario(parkedThenLock, { lockOnDemand: true });
+    expect(atRequest.cuts).toBe(0);
+    // Uma única amostra depois do pedido (sozinha nunca confirmaria): a semente da pré-sequência fecha a sequência.
+    const next = await runScenario([...parkedThenLock, { kind: 'sample', afterMs: 9_000, kmh: 0, skewMs: 0 }], { lockOnDemand: true });
+    expect(next.cuts).toBe(1);
+    expect(next.violations).toEqual([]);
+    // Semeada, mas a próxima amostra é em movimento: não corta.
+    const moved = await runScenario([...parkedThenLock, { kind: 'sample', afterMs: 9_000, kmh: 5, skewMs: 0 }], { lockOnDemand: true });
+    expect(moved.cuts).toBe(0);
+  });
 
   it('só amostras em movimento (≥ 3 km/h, inclusive réplicas velhas e reported) → nunca corta', async () => {
     await fc.assert(
