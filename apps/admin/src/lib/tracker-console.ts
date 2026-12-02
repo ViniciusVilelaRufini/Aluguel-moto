@@ -13,7 +13,16 @@ type Risk = 'read' | 'change' | 'connection';
 
 const TEXT_PATTERN = /^[A-Za-z0-9,.\-_:]{1,99}#$/;
 const READ_ONLY = new Set(['STATUS', 'PARAM', 'WHERE', 'VERSION', 'GPRSSET']);
-const READ_OR_SET = new Map<string, Risk>([['APN', 'connection'], ['SERVER', 'connection'], ['TIMER', 'change']]);
+const READ_OR_SET = new Map<string, Risk>([['APN', 'connection'], ['SERVER', 'connection'], ['TIMER', 'change'], ['ANGLEREP', 'change']]);
+/** `ANGLEREP,ON,<ângulo 10–180>,<tempo 2–5>#` ou `ANGLEREP,OFF#` (posição extra nas curvas). */
+function angleRepArgsOk(body: string): boolean {
+  if (/^ANGLEREP,OFF$/i.test(body)) return true;
+  const m = /^ANGLEREP,ON,(\d{1,3}),(\d{1,2})$/i.exec(body);
+  if (!m) return false;
+  const angle = Number(m[1]);
+  const secs = Number(m[2]);
+  return angle >= 10 && angle <= 180 && secs >= 2 && secs <= 5;
+}
 const RELAY_KEYWORDS = new Set(['RELAY', 'DYD', 'HFYD', 'STOP', 'RESUME']);
 /** `TIMER,<em movimento 5–60>,<parado 10–3600>#`. */
 function timerArgsOk(body: string): boolean {
@@ -26,8 +35,8 @@ function timerArgsOk(body: string): boolean {
 
 /**
  * Espelho da allowlist da API (`console-policy.ts`) só para mostrar o motivo antes de enviar; a API é a autoridade.
- * `STATUS`/`PARAM`/`WHERE`/`VERSION`/`GPRSSET` sem vírgula e `APN`/`SERVER`/`TIMER` sem vírgula = leitura; `TIMER` com
- * vírgula = alteração; `APN`/`SERVER` com vírgula e `RESET` = conexão; relé/motor e qualquer outro são recusados.
+ * `STATUS`/`PARAM`/`WHERE`/`VERSION`/`GPRSSET` sem vírgula e `APN`/`SERVER`/`TIMER`/`ANGLEREP` sem vírgula = leitura; `TIMER`
+ * e `ANGLEREP` com vírgula = alteração; `APN`/`SERVER` com vírgula e `RESET` = conexão; relé/motor e qualquer outro são recusados.
  */
 export function classifyConsole(input: string): { ok: true; risk: Risk } | { ok: false; reason: string } {
   const t = input.trim();
@@ -41,6 +50,7 @@ export function classifyConsole(input: string): { ok: true; risk: Risk } | { ok:
   const hasArgs = comma !== -1;
   if (READ_ONLY.has(keyword) && !hasArgs) return { ok: true, risk: 'read' };
   if (keyword === 'TIMER' && hasArgs && !timerArgsOk(body)) return { ok: false, reason: 'Intervalos permitidos: 5–60 s em movimento e 10–3600 s parado.' };
+  if (keyword === 'ANGLEREP' && hasArgs && !angleRepArgsOk(body)) return { ok: false, reason: 'Use ANGLEREP,ON,<ângulo 10–180>,<tempo 2–5 s># ou ANGLEREP,OFF#.' };
   const set = READ_OR_SET.get(keyword);
   if (set) return { ok: true, risk: hasArgs ? set : 'read' };
   if (keyword === 'RESET' && !hasArgs) return { ok: true, risk: 'connection' };
