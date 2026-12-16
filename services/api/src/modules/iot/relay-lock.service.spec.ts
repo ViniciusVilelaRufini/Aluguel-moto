@@ -1,6 +1,6 @@
 import type { CommandOutcome } from '../../ports/iot-gateway.port';
 import { FakeClock } from './clock';
-import { RELAY_MAX_SAMPLE_GAP_MS, RELAY_STILL_MIN_SAMPLES, RELAY_STILL_MIN_SPAN_MS, RelayLockService, stillConfirmed, type RelaySample } from './relay-lock.service';
+import { RELAY_CUT_FRESH_MS, RELAY_MAX_SAMPLE_GAP_MS, RELAY_STILL_MIN_SAMPLES, RELAY_STILL_MIN_SPAN_MS, RelayLockService, stillConfirmed, type RelaySample } from './relay-lock.service';
 import { SPEED_FRESH_MS } from './live-state.store';
 import { MemoryRedisStore } from '../../redis/redis-store';
 import { MemoryRelayLockStore, RedisRelayLockStore } from './relay-lock.store';
@@ -232,6 +232,25 @@ describe('RelayLockService (spec GT06 §5)', () => {
     expect(s.cuts()).toEqual([]);
     await s.clock.advance(10_000);
     await s.sample(0);
+    expect(s.cuts()).toHaveLength(1);
+  });
+
+  it('bancada 2026-12-02: amostra que fecharia a sequência com mais de 6 s (a ponte recusa acima de 7 s) não corta; a próxima fresca corta', async () => {
+    expect(RELAY_CUT_FRESH_MS).toBe(6_000);
+    const s = setup();
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    // J16 via Traccar: a posição chega à API 3–9 s depois da hora do GPS
+    const aged = (kmh: number, ageMs: number) => s.sample(kmh, { deviceTs: s.clock.now() - ageMs, measuredAt: s.clock.now() - ageMs });
+    await aged(0, 4_000);
+    await s.clock.advance(10_000);
+    await aged(0, 4_000);
+    await s.clock.advance(10_000);
+    await aged(0, 8_000); // fecha 3 paradas cobrindo 16 s+… ainda não: 20 s só com a próxima
+    await s.clock.advance(5_000);
+    await aged(0, 8_000); // 3+ paradas cobrindo ≥ 20 s, mas a última tem 8 s: a ponte recusaria
+    expect(s.cuts()).toEqual([]);
+    await s.clock.advance(5_000);
+    await aged(0, 4_000); // fresca (≤ 6 s): corta agora
     expect(s.cuts()).toHaveLength(1);
   });
 
