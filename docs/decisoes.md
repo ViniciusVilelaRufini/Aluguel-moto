@@ -1442,3 +1442,10 @@ Motivo: na bancada (VLT-0059, J16 com `TIMER 10,10`), o "Pausar" e o "Bloquear" 
 2. **Âncora parada (ponte).** Com velocidade < 3 km/h, a telemetria publica a média das posições boas paradas recentes (raio 25 m, até 30 amostras); fraca parada publica a âncora; fora do raio reancora; movimento, reconexão, lacuna > 60 s, sem fix ou GPS desligado limpam. Alarmes de movimento travada continuam com as coordenadas cruas. Cercas e trajeto da moto empurrada devagar podem atrasar até ~25 m.
 3. **Mapa fluido (app do cliente).** O marcador da corrida anima até a posição nova (800 ms) e, com ≥ 3 km/h, projeta na direção/velocidade por até 12 s ou 150 m. Só visual: zona, velocidade, trajeto e regras usam a posição real. Respeita "reduzir movimento".
 4. **Console do rastreador.** `ANGLEREP,ON,<10–180>,<2–5>#` e `ANGLEREP,OFF#` liberados (risco `change`): posição extra nas curvas. Configuração do rastreador continua recusada com aluguel ou reserva aberta.
+
+## 2026-12-16 · Trava só relé: a API só corta com amostra que a ponte aceita (branch `fix/trava-frescor-corte`) · status: aplicada (sem mudança de contrato)
+
+Motivo: na bancada (VLT-0059), "Pausar"/"Bloquear" terminavam "sem confirmação" com a moto acelerando. O log da ponte (PR #7) mostrou `engine_stop_refused` `stale` com a última posição de ~9 s, recebida milissegundos antes. Medição: o Traccar entrega a posição pelo WebSocket ~3,0 s depois de recebê-la (constante) e a hora do GPS do J16 já vem 0,5–6 s atrás — total de 3,6 a 9,2 s. A API aceitava amostra de até 10 s (`SPEED_FRESH_MS`) para cortar e a ponte só até 7 s (`CUT_FRESH_MS`): entre 7 e 10 s a API gravava `travada: true`, a ponte recusava e nada tentava de novo (timeout com a moto livre).
+
+1. **`RELAY_CUT_FRESH_MS = 6 s`.** O corte só sai se a amostra que fecha a sequência parada tiver até 6 s (hora do GPS → agora), abaixo dos 7 s da ponte. Mais velha: a trava espera a próxima amostra (a sequência continua). A regra fica mais rígida, nunca mais frouxa.
+2. **Pendente:** os ~3 s do Traccar até o WebSocket (constantes) — investigar a configuração/pipeline do Traccar; reduzir isso deixa mais amostras abaixo de 6 s.

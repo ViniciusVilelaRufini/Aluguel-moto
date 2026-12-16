@@ -27,6 +27,13 @@ export const RELAY_STILL_MIN_SAMPLES = 3;
 export const RELAY_STILL_MIN_SPAN_MS = 20_000;
 /** Maior intervalo (hora da medição) entre duas amostras paradas para contarem como consecutivas. */
 export const RELAY_MAX_SAMPLE_GAP_MS = 12_000;
+/**
+ * Frescor da amostra que dispara o corte (hora do GPS → agora). Fica abaixo da guarda da ponte (`CUT_FRESH_MS`, 7 s), que mede
+ * a mesma idade um instante depois: com a amostra entre 7 e 10 s a API gravava `travada: true`, a ponte recusava (`stale`) e
+ * nada tentava de novo — a trava terminava `timeout` com a moto andando (bancada 2026-12-02: J16 + Traccar entregam a posição
+ * 3–9 s depois da hora do GPS). Com amostra mais velha que isto, a trava espera a próxima (a sequência continua valendo).
+ */
+export const RELAY_CUT_FRESH_MS = 6_000;
 
 /** Telemetria vista pelo `TelemetryService`: `accepted` = o `LiveStateStore` aceitou a velocidade (fresca, em ordem, fora da graça). */
 export interface RelaySample {
@@ -429,6 +436,8 @@ export class RelayLockService {
   private async tryCut(lock: RelayLockState): Promise<void> {
     const now = this.clock.now();
     if (!stillConfirmed(lock.run, now)) return;
+    // Só corta com a amostra que a ponte ainda aceita (≤ 6 s; a ponte recusa acima de 7 s): senão espera a próxima.
+    if (!lock.run || now - lock.run.lastAt > RELAY_CUT_FRESH_MS) return;
     const speed = this.opts.knownSpeed(lock.thingName);
     if (speed === null || !isStill(speed)) return;
     if (lock.deadlineAt !== undefined && lock.deadlineAt <= now) return;

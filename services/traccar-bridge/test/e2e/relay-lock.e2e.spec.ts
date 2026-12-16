@@ -459,7 +459,7 @@ describe('e2e em processo: J16 (Traccar falso) → ponte → MQTT → API → po
     expect(w.outcomes('c4c')).toEqual([{ commandId: 'c4c', status: 'confirmed' }]);
   });
 
-  it('(4d) A4-4: GPS 8 s atrás (posição mais velha que CUT_FRESH_MS = 7 s): a ponte nunca corta (stale); o lock falha seguro', async () => {
+  it('(4d) A4-4: GPS 8 s atrás (posição mais velha que CUT_FRESH_MS = 7 s): nada é cortado; o lock falha seguro', async () => {
     w = await world({ fixLagMs: 8_000 });
     await connectAndRide(w, 9);
     expect(await w.lock('c4d')).toEqual({ commandId: 'c4d', status: 'in_progress' });
@@ -467,9 +467,23 @@ describe('e2e em processo: J16 (Traccar falso) → ponte → MQTT → API → po
       await w.ride(0);
       await w.step(5_000);
     }
-    expect(w.cuts()).toHaveLength(1); // a API pediu o corte com a moto parada…
-    expect(w.traccar.commands).toEqual([]); // …mas a segunda guarda da ponte recusou a posição velha
+    // Bancada 2026-12-02: a API só pede o corte com amostra de até 6 s (`RELAY_CUT_FRESH_MS`, abaixo dos 7 s da ponte). Antes ela
+    // pedia com 8 s, a ponte recusava (stale) e a trava ficava em `cutting` até o timeout.
+    expect(w.cuts()).toEqual([]);
+    expect(w.traccar.commands).toEqual([]);
     expect(w.outcomes('c4d').at(-1)).toMatchObject({ commandId: 'c4d', status: 'failed' });
+  });
+
+  it('(4e) bancada 2026-12-02: posição chegando com 3–9 s (Traccar + GPS) corta na primeira parada fresca (≤ 6 s)', async () => {
+    w = await world({ fixLagMs: 4_000 });
+    await connectAndRide(w, 9);
+    expect(await w.lock('c4e')).toEqual({ commandId: 'c4e', status: 'in_progress' });
+    for (let i = 0; i < 8 && w.traccar.commands.length === 0; i++) {
+      await w.ride(0);
+      await w.step(5_000);
+    }
+    expect(w.cuts()).toHaveLength(1);
+    expect(w.traccar.commands.map((c) => c.type)).toEqual(['engineStop']);
   });
 
   it('(5) Traccar 6.5 (sem noQueue): o corte nunca vai ao Traccar; o lock falha seguro (timeout) e o destravar também não envia nada', async () => {
