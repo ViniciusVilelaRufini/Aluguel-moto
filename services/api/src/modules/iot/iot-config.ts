@@ -21,6 +21,8 @@ export interface IotConfig {
   queueLagMs: number;
   outOfAreaLockMinutes: number;
   shadowPollMs: number;
+  /** Só testes: cliente desfaz trava da equipe/sistema (`ALLOW_CUSTOMER_STAFF_UNLOCK=true`; recusado com `VOLTI_ENV=prod`). */
+  allowCustomerStaffUnlock: boolean;
 }
 
 const num = (name: string, fallback: number): number => {
@@ -35,7 +37,10 @@ export function loadIotConfig(): IotConfig {
   const iotMode = oneOf('IOT_MODE', ['local', 'aws', 'stub'] as const, 'local');
   // Fix 1 (I5, troca na estação): o stub confirma comandos e avança trocas sozinho — nunca em produção.
   if (iotMode === 'stub' && process.env.NODE_ENV === 'production') throw new Error('IOT_MODE=stub não é permitido em produção (use aws).');
+  const allowCustomerStaffUnlock = process.env.ALLOW_CUSTOMER_STAFF_UNLOCK === 'true';
+  if (allowCustomerStaffUnlock && env === 'prod') throw new Error('ALLOW_CUSTOMER_STAFF_UNLOCK não é permitido com VOLTI_ENV=prod.');
   return {
+    allowCustomerStaffUnlock,
     iotMode,
     geofenceMode: oneOf('GEOFENCE_MODE', ['local', 'aws'] as const, 'local'),
     mqttUrl: process.env.MQTT_URL || 'mqtt://localhost:1883',
