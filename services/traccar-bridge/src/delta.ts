@@ -47,8 +47,10 @@ export type CutRefusal = 'offline' | 'already_blocked' | 'recently_sent' | 'no_p
  * Idade máxima da posição para cortar (A4-4). Com `TIMER,5,5#` a posição chega a cada 5 s: 7 s cobre o intervalo e o atraso da
  * rede, e uma amostra perdida já recusa (`stale`) — com 10 s a ponte cortava com a posição de até 10 s atrás. A latência
  * posição → delta na bancada precisa ficar bem abaixo de 2 s (README da ponte). Não é o `SPEED_FRESH_MS` da API (speed_control).
+ * Bancada 2026-12-21 (decisão do dono): J16 + Traccar entregam toda posição com 7–8 s; 7 s nunca cortava. 11 s = 1 s acima
+ * do frescor da API (`RELAY_CUT_FRESH_MS`, 10 s), que mede a mesma amostra um instante antes.
  */
-export const CUT_FRESH_MS = 7_000;
+export const CUT_FRESH_MS = 11_000;
 export const CUT_RESEND_MS = 30_000;
 
 export interface CutContext {

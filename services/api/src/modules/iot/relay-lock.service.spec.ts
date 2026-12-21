@@ -235,22 +235,33 @@ describe('RelayLockService (spec GT06 §5)', () => {
     expect(s.cuts()).toHaveLength(1);
   });
 
-  it('bancada 2026-12-02: amostra que fecharia a sequência com mais de 6 s (a ponte recusa acima de 7 s) não corta; a próxima fresca corta', async () => {
-    expect(RELAY_CUT_FRESH_MS).toBe(6_000);
+  it('bancada 2026-12-02/21: amostra que fecharia a sequência com mais de 10 s (a ponte recusa acima de 11 s) não corta; a próxima fresca corta', async () => {
+    expect(RELAY_CUT_FRESH_MS).toBe(10_000);
     const s = setup();
     await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
-    // J16 via Traccar: a posição chega à API 3–9 s depois da hora do GPS
+    // J16 via Traccar: a posição chega à API 3–12 s depois da hora do GPS
     const aged = (kmh: number, ageMs: number) => s.sample(kmh, { deviceTs: s.clock.now() - ageMs, measuredAt: s.clock.now() - ageMs });
     await aged(0, 4_000);
     await s.clock.advance(10_000);
     await aged(0, 4_000);
     await s.clock.advance(10_000);
-    await aged(0, 8_000); // fecha 3 paradas cobrindo 16 s+… ainda não: 20 s só com a próxima
+    await aged(0, 10_500); // 3 paradas, mas a última tem 10,5 s
     await s.clock.advance(5_000);
-    await aged(0, 8_000); // 3+ paradas cobrindo ≥ 20 s, mas a última tem 8 s: a ponte recusaria
+    await aged(0, 10_500); // 3+ paradas cobrindo ≥ 20 s, mas a última tem 10,5 s: espera
     expect(s.cuts()).toEqual([]);
     await s.clock.advance(5_000);
-    await aged(0, 4_000); // fresca (≤ 6 s): corta agora
+    await aged(0, 8_000); // 8 s (≤ 10 s): corta agora
+    expect(s.cuts()).toHaveLength(1);
+  });
+
+  it('bancada 2026-12-21: J16 parado a cada 5 s com toda posição 7,5 s atrasada corta (antes: did_not_stop)', async () => {
+    const s = setup();
+    await s.svc.start({ commandId: 'c1', thingName: T }, s.state);
+    const lagged = () => s.sample(0, { deviceTs: s.clock.now() - 7_500, measuredAt: s.clock.now() - 7_500 });
+    for (let i = 0; i < 8 && !s.cuts().length; i++) {
+      await lagged();
+      await s.clock.advance(5_000);
+    }
     expect(s.cuts()).toHaveLength(1);
   });
 

@@ -1455,3 +1455,10 @@ Motivo: na bancada (VLT-0059), "Pausar"/"Bloquear" terminavam "sem confirmação
 - **Problema (bancada 2026-12-21):** o job `rental-pause-lock-retry` reenvia a trava da pausa com ator de sistema; `lockOriginOf('system', 'rental_pause')` gravava origem `system`. A retomada do cliente era recusada com `409 vehicle-locked-by-staff` ("Moto bloqueada pela equipe") e só um Desbloquear do painel soltava.
 - **Decisão:** `rental_pause` vindo do sistema grava origem `customer` — a trava só repete o pedido do cliente. `customer` nunca rebaixa uma origem `staff`/`system` já gravada (`setLockOrigin` usa compare-and-set), então cerca, modo roubada e bloqueio da equipe continuam valendo.
 - **Teste:** `commands.service.spec.ts` ("bancada 2026-12-21").
+
+## 2026-12-21 · Trava só relé: frescor do corte 10 s na API e 11 s na ponte (branch `fix/trava-frescor-10s`) · status: aplicada (sem mudança de contrato)
+
+- **Problema (bancada 2026-12-21):** com a moto parada, o J16 manda posição a cada 5 s, mas cada uma chega à API com 7–8 s (o J16 entrega o fix já ~4,5 s atrás e o Traccar soma ~3 s). Com `RELAY_CUT_FRESH_MS` = 6 s (2026-12-16) nenhuma amostra servia: pausa e devolução terminavam `did_not_stop` com a moto parada.
+- **Decisão (do dono, entre 6/10/15 s):** a API corta com a última amostra de até 10 s (`RELAY_CUT_FRESH_MS` = `SPEED_FRESH_MS`) e a ponte aceita até 11 s (`CUT_FRESH_MS`). Continuam valendo ≥ 3 amostras paradas cobrindo ≥ 20 s e velocidade ao vivo < 3 km/h.
+- **Risco aceito:** se o cliente arrancar nos últimos ~10 s, o corte pode pegar a moto começando a andar; o relé corta o sinal do acelerador (a moto perde força, não freia).
+- **Testes:** `relay-lock.service.spec.ts` (7,5 s de atraso corta), `delta.spec.ts`, `bridge.int.spec.ts`, e2e (4d) 12 s não corta e (4f) 8 s corta.

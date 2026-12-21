@@ -191,7 +191,7 @@ describe('retenção (held) e relógio do rastreador', () => {
     const r = AP(stopped({ fixTime: new Date(NOW + 5 * 60_000).toISOString() }), AP(pos({ attributes: { blocked: false, power: 72 } }), {}).memory);
     expect(r.invalid).toBe(false);
     expect(r.memory.last?.fixTime).toBe(NOW);
-    expect(cutRefusal({ online: true, mem: r.memory, now: NOW + 11_000 })).toBe('stale');
+    expect(cutRefusal({ online: true, mem: r.memory, now: NOW + 11_001 })).toBe('stale');
   });
 
   it('F1: futuro também descarta a amostra parada anterior (velocidade desconhecida)', () => {
