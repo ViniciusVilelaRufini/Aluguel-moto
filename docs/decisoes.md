@@ -1449,3 +1449,9 @@ Motivo: na bancada (VLT-0059), "Pausar"/"Bloquear" terminavam "sem confirmação
 
 1. **`RELAY_CUT_FRESH_MS = 6 s`.** O corte só sai se a amostra que fecha a sequência parada tiver até 6 s (hora do GPS → agora), abaixo dos 7 s da ponte. Mais velha: a trava espera a próxima amostra (a sequência continua). A regra fica mais rígida, nunca mais frouxa.
 2. **Pendente:** os ~3 s do Traccar até o WebSocket (constantes) — investigar a configuração/pipeline do Traccar; reduzir isso deixa mais amostras abaixo de 6 s.
+
+## 2026-12-21 · Nova tentativa da pausa grava origem `customer` (branch `fix/pausa-retentativa-origem-cliente`) · status: aplicada (sem mudança de contrato)
+
+- **Problema (bancada 2026-12-21):** o job `rental-pause-lock-retry` reenvia a trava da pausa com ator de sistema; `lockOriginOf('system', 'rental_pause')` gravava origem `system`. A retomada do cliente era recusada com `409 vehicle-locked-by-staff` ("Moto bloqueada pela equipe") e só um Desbloquear do painel soltava.
+- **Decisão:** `rental_pause` vindo do sistema grava origem `customer` — a trava só repete o pedido do cliente. `customer` nunca rebaixa uma origem `staff`/`system` já gravada (`setLockOrigin` usa compare-and-set), então cerca, modo roubada e bloqueio da equipe continuam valendo.
+- **Teste:** `commands.service.spec.ts` ("bancada 2026-12-21").

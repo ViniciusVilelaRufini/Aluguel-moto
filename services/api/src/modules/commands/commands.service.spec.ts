@@ -177,6 +177,12 @@ describe('Comandos remotos', () => {
         expect(iot.lock.mock.calls.at(-1)![0]).not.toHaveProperty('freeVehicleId');
       });
 
+      it('bancada 2026-12-21: nova tentativa da pausa (sistema, rental_pause) grava origem customer — o cliente retoma', async () => {
+        expect(lockOriginOf('system', 'rental_pause')).toBe('customer');
+        await service.dispatch({ vehicleId: VEHICLE_ID, type: 'lock', reason: 'Pausa do aluguel (nova tentativa)', actor: { system: true, name: 'pausa' }, context: { rentalId: 'r1', purpose: 'rental_pause' } });
+        expect(iot.lock).toHaveBeenLastCalledWith(expect.objectContaining({ authority: 'system', lockOrigin: 'customer' }));
+      });
+
       it('lock de sistema sem purpose de estacionar (ex.: cerca) grava origem system', () => {
         expect(lockOriginOf('system', 'geofence')).toBe('system');
         expect(lockOriginOf('system')).toBe('system');
