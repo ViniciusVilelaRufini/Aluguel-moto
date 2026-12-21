@@ -1470,3 +1470,10 @@ Motivo: na bancada (VLT-0059), "Pausar"/"Bloquear" terminavam "sem confirmação
 - **Decisão (do dono, entre 6/10/15 s):** a API corta com a última amostra de até 10 s (`RELAY_CUT_FRESH_MS` = `SPEED_FRESH_MS`) e a ponte aceita até 11 s (`CUT_FRESH_MS`). Continuam valendo ≥ 3 amostras paradas cobrindo ≥ 20 s e velocidade ao vivo < 3 km/h.
 - **Risco aceito:** se o cliente arrancar nos últimos ~10 s, o corte pode pegar a moto começando a andar; o relé corta o sinal do acelerador (a moto perde força, não freia).
 - **Testes:** `relay-lock.service.spec.ts` (7,5 s de atraso corta), `delta.spec.ts`, `bridge.int.spec.ts`, e2e (4d) 12 s não corta e (4f) 8 s corta.
+
+## 2026-12-21 · Painel sem verificação em dois fatores (branch `feat/painel-sem-2fa`) · status: aplicada (sem mudança de contrato)
+
+- **Decisão do dono (confirmada após aviso do risco):** o pool interno (`volti-<env>-staff`) passa a `MfaConfiguration: OFF`; login do painel só com e-mail e senha. Aplicado no dev com `set-user-pool-mfa-config` e no CDK (`Mfa.OFF`), para o próximo deploy não religar.
+- **Risco aceito:** quem descobrir a senha de alguém da equipe entra no painel (bloqueio de motos, localização e dados de clientes). Senha forte (mín. 12, com símbolo) continua obrigatória.
+- **Painel:** a tela Equipe não mostra mais a coluna "2FA" nem "2FA obrigatório". O fluxo de login continua tratando `SOFTWARE_TOKEN_MFA`/`MFA_SETUP` caso o MFA volte.
+- Revoga o "pool interno com MFA" do CLAUDE.md (arquitetura).
