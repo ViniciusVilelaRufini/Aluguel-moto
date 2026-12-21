@@ -1471,6 +1471,12 @@ Motivo: na bancada (VLT-0059), "Pausar"/"Bloquear" terminavam "sem confirmação
 - **Risco aceito:** se o cliente arrancar nos últimos ~10 s, o corte pode pegar a moto começando a andar; o relé corta o sinal do acelerador (a moto perde força, não freia).
 - **Testes:** `relay-lock.service.spec.ts` (7,5 s de atraso corta), `delta.spec.ts`, `bridge.int.spec.ts`, e2e (4d) 12 s não corta e (4f) 8 s corta.
 
+## 2026-12-21 · Testes: cliente desfaz trava da equipe (`ALLOW_CUSTOMER_STAFF_UNLOCK`, branch `feat/dev-cliente-desfaz-trava-equipe`) · status: aplicada (sem mudança de contrato)
+
+- **Problema (treinamento):** um Bloquear do painel (origem `staff`) ou trava de sistema deixava o app do cliente preso em "A moto foi bloqueada pela equipe" até um Desbloquear no painel.
+- **Decisão do dono:** com `ALLOW_CUSTOMER_STAFF_UNLOCK=true` (só no perfil `single`/dev; a API recusa subir com `VOLTI_ENV=prod`), o unlock de cliente/campo apaga a origem e o hold e destrava; `lockedByStaff` só vale para modo roubada. Produção continua com a regra original.
+- **Testes:** `base-iot-gateway.relay.spec.ts` (cliente desfaz lock da equipe; modo roubada continua recusando).
+
 ## 2026-12-21 · Painel sem verificação em dois fatores (branch `feat/painel-sem-2fa`) · status: aplicada (sem mudança de contrato)
 
 - **Decisão do dono (confirmada após aviso do risco):** o pool interno (`volti-<env>-staff`) passa a `MfaConfiguration: OFF`; login do painel só com e-mail e senha. Aplicado no dev com `set-user-pool-mfa-config` e no CDK (`Mfa.OFF`), para o próximo deploy não religar.

@@ -30,6 +30,11 @@ export interface GatewayOptions {
   relayUnlockTimeoutMs?: number;
   /** N1: aluguel aberto ou reserva em uso da moto (a trava `tracker_install` reconfere antes do corte). */
   vehicleInUse?: (vehicleId: string) => Promise<boolean>;
+  /**
+   * Só ambiente de testes (`ALLOW_CUSTOMER_STAFF_UNLOCK`, recusado em `VOLTI_ENV=prod`): o unlock de cliente/campo desfaz a trava
+   * da equipe/sistema (origem e hold). Modo roubada continua recusando. decisoes.md 2026-12-21.
+   */
+  allowCustomerStaffUnlock?: boolean;
 }
 
 /**
@@ -363,7 +368,9 @@ export abstract class BaseIotGateway implements IotGateway {
     if (authority !== 'staff') {
       // Revisão final item 3: a origem é apagada por compare-and-delete (só se ainda for `customer`/ausente); uma trava de
       // equipe/sistema gravada entre a verificação e a limpeza faz o unlock ser recusado, sem publicar nem cancelar a rampa.
-      const blockedBy = (await this.unlockBlocker(req.thingName)) ?? ((await this.live.clearCustomerLockOrigin(req.thingName)) ? null : 'origin');
+      const blockedBy = this.opts.allowCustomerStaffUnlock
+        ? await this.unlockBlockerForTests(req.thingName)
+        : ((await this.unlockBlocker(req.thingName)) ?? ((await this.live.clearCustomerLockOrigin(req.thingName)) ? null : 'origin'));
       if (blockedBy) {
         // Nada é publicado e a rampa em curso segue (nunca cortar/soltar a potência por uma recusa).
         this.logger.warn({ msg: 'unlock_refused_locked_by_staff', thingName: req.thingName, commandId: req.commandId, authority, blockedBy });
@@ -391,7 +398,15 @@ export abstract class BaseIotGateway implements IotGateway {
   }
 
   async lockedByStaff(thingName: string): Promise<boolean> {
+    if (this.opts.allowCustomerStaffUnlock) return (await this.live.load(thingName))?.stolenMode === true;
     return (await this.unlockBlocker(thingName)) !== null;
+  }
+
+  /** Ambiente de testes: só o modo roubada recusa; a origem (staff/system/customer) é apagada antes de destravar. */
+  private async unlockBlockerForTests(thingName: string): Promise<'stolen_mode' | null> {
+    if ((await this.live.load(thingName))?.stolenMode === true) return 'stolen_mode';
+    await this.live.setLockOrigin(thingName, null);
+    return null;
   }
 
   async setSpeedLimit(req: CommandRequest, kmh: number): Promise<CommandOutcome> {

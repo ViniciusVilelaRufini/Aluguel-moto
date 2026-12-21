@@ -222,6 +222,29 @@ describe('BaseIotGateway com rastreador relay_only (spec GT06 §5)', () => {
     expect(s.transport.desired).toEqual([]);
   });
 
+  it('teste (allowCustomerStaffUnlock): cliente desfaz o lock da equipe — origem apagada, travada:false publicado', async () => {
+    const s = setup({ allowCustomerStaffUnlock: true });
+    await online(s);
+    await lockRelay(s);
+    expect(await s.gw.lockedByStaff(T)).toBe(false);
+    const p = s.gw.unlock({ commandId: 'u1', thingName: T, authority: 'customer', controlMode: 'relay_only' });
+    await s.clock.advance(10);
+    expect(s.transport.desired.map((d) => d.desired)).toEqual([{ travada: false }]);
+    expect(await s.live.getLockOrigin(T)).toBeNull();
+    await s.gw.onReported(T, { travada: false });
+    expect(await p).toEqual({ commandId: 'u1', status: 'confirmed' });
+  });
+
+  it('teste (allowCustomerStaffUnlock): modo roubada continua recusando o cliente', async () => {
+    const s = setup({ allowCustomerStaffUnlock: true });
+    await online(s);
+    const p = s.gw.setStolenMode({ commandId: 's1', thingName: T, controlMode: 'relay_only' }, true);
+    await s.gw.onReported(T, { modo_roubada: true });
+    await p;
+    expect(await s.gw.lockedByStaff(T)).toBe(true);
+    expect(await s.gw.unlock({ commandId: 'u1', thingName: T, authority: 'customer', controlMode: 'relay_only' })).toEqual({ commandId: 'u1', status: 'failed', reason: 'locked_by_staff' });
+  });
+
   it('stolen_mode é aceito (desired modo_roubada) e não corta', async () => {
     const s = setup();
     await online(s);

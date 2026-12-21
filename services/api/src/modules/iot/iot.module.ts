@@ -63,6 +63,7 @@ import { vehicleInUseReason } from '../trackers/install-guards';
           relayLockStore: new RedisRelayLockStore(redis),
           // N1: a trava pedida depois de instalar reconfere aluguel/reserva antes do corte.
           vehicleInUse: async (vehicleId: string) => (await vehicleInUseReason(prisma, vehicleId)) !== null,
+          allowCustomerStaffUnlock: cfg.allowCustomerStaffUnlock,
         };
         if (cfg.iotMode === 'stub') return stub;
         if (cfg.iotMode === 'aws') {
