@@ -42,9 +42,7 @@ class HelpScreen extends StatelessWidget {
         children: [
           _Faq(items: [
             (l.helpFaq1Title, l.helpFaq1Text),
-            (l.helpFaq2Title, l.helpFaq2Text),
             (l.helpFaq3Title, l.helpFaq3Text),
-            (l.helpFaq4Title, l.helpFaq4Text),
             (l.helpFaq5Title, l.helpFaq5Text),
           ]),
           const SizedBox(height: VoltiSpacing.s16),

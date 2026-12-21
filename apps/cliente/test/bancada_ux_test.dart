@@ -84,7 +84,7 @@ void main() {
       return router;
     }
 
-    testWidgets('linha compacta: placa no titulo, data e duracao no subtitulo e selo "Em andamento"', (t) async {
+    testWidgets('linha compacta: placa no titulo, data no subtitulo (sem duracao nem valor) e selo "Em andamento"', (t) async {
       await pumpHistory(t, [
         _rental(),
         _rental(id: 'r0', status: RentalStatus.ended, startedAt: DateTime.utc(2025, 12, 30, 15)).rebuild((b) => b
@@ -93,12 +93,13 @@ void main() {
           ..costCents = 1250),
       ]);
       expect(find.text('VLT-0059'), findsOneWidget);
-      expect(find.text('03/11 21:59 · 1 h 28 min'), findsOneWidget);
+      expect(find.text('03/11 21:59'), findsOneWidget);
       expect(find.text('Em andamento'), findsOneWidget);
       // Ano anterior: a data leva o ano.
       expect(find.text('VLT-0001'), findsOneWidget);
-      expect(find.text('30/12/2025 12:00 · 4 min 9 s'), findsOneWidget);
-      expect(find.text('R\$ 12,50'), findsOneWidget);
+      expect(find.text('30/12/2025 12:00'), findsOneWidget);
+      expect(find.textContaining('R\$'), findsNothing);
+      expect(find.textContaining('min'), findsNothing);
       expect(find.textContaining('Moto VLT'), findsNothing);
       expect(t.takeException(), isNull);
     });
@@ -110,7 +111,7 @@ void main() {
         await t.pumpAndSettle();
         expect(find.text('Voltar à corrida'), findsOneWidget);
         expect(find.text('Abrir sinistro'), findsNothing);
-        expect(find.text('Ver recibo'), findsNothing);
+        expect(find.text('Ver resumo'), findsNothing);
         expect(find.text('Contestar cobrança'), findsNothing);
         await t.tap(find.text('Voltar à corrida'));
         await t.pumpAndSettle();
@@ -119,12 +120,12 @@ void main() {
       });
     }
 
-    testWidgets('aluguel encerrado mantem recibo, contestacao e sinistro', (t) async {
+    testWidgets('aluguel encerrado mantem resumo e sinistro, sem contestar cobranca', (t) async {
       await pumpHistory(t, [_rental(status: RentalStatus.ended)]);
       await t.tap(find.text('VLT-0059'));
       await t.pumpAndSettle();
-      expect(find.text('Ver recibo'), findsOneWidget);
-      expect(find.text('Contestar cobrança'), findsOneWidget);
+      expect(find.text('Ver resumo'), findsOneWidget);
+      expect(find.text('Contestar cobrança'), findsNothing);
       expect(find.text('Abrir sinistro'), findsOneWidget);
       expect(find.text('Voltar à corrida'), findsNothing);
       expect(find.text('Em andamento'), findsNothing);
@@ -140,7 +141,7 @@ void main() {
       router.push('/summary/r1');
       await t.pumpAndSettle();
       expect(find.widgetWithIcon(VoltiIconButton, LucideIcons.arrowLeft), findsOneWidget);
-      expect(find.text('O recibo fica disponível quando a corrida terminar.'), findsOneWidget);
+      expect(find.text('O resumo fica disponível quando a corrida terminar.'), findsOneWidget);
       expect(find.text('Tentar de novo'), findsNothing);
       expect(find.byIcon(LucideIcons.circleAlert), findsNothing);
       await t.tap(find.widgetWithIcon(VoltiIconButton, LucideIcons.arrowLeft));
@@ -200,13 +201,14 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('home-location')), matching: find.text('Galpão Volti · Vila Madalena')), findsOneWidget);
     });
 
-    testWidgets('cartao da corrida mostra o tempo correndo e o valor parcial', (t) async {
+    testWidgets('cartao da corrida mostra placa e estado, sem tempo nem valor', (t) async {
       await pumpHome(t, _RideHomeBackend());
       final card = find.byKey(const Key('home-ride-card'));
       expect(card, findsOneWidget);
       expect(find.descendant(of: card, matching: find.text('VLT-0059')), findsOneWidget);
-      expect(find.descendant(of: card, matching: find.text('1:28:12')), findsOneWidget);
-      expect(find.descendant(of: card, matching: find.text('R\$ 89,00')), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.text('Em corrida')), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.text('1:28:12')), findsNothing);
+      expect(find.descendant(of: card, matching: find.textContaining('R\$')), findsNothing);
       await t.pumpWidget(const SizedBox());
     });
   });

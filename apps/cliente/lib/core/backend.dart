@@ -20,10 +20,7 @@ String newIdempotencyKey() {
 
 /// `GET /rentals/current`: o aluguel e a troca de bateria na estacao em
 /// andamento nele (`currentStationSwap`), para o app retomar a tela da troca.
-/// [batterySwapFeeCents]: taxa por troca no plano do aluguel (0 nos planos
-/// diario/semanal/mensal; nos por minuto/hora, o `feeCents` que o POST vai
-/// congelar), para a confirmacao mostrar "Taxa R$ X" antes do POST. Opcional.
-typedef CurrentRentalState = ({Rental? rental, StationSwap? stationSwap, int? batterySwapFeeCents});
+typedef CurrentRentalState = ({Rental? rental, StationSwap? stationSwap});
 
 /// Fronteira unica entre as telas e a API. As telas nunca usam `VoltiApi` direto,
 /// o que permite trocar por um fake nos testes de widget.
@@ -82,25 +79,8 @@ abstract class Backend {
   // entrega no galpao ("Confira sua moto")
   Future<Handover> handover(String id);
 
-  // contratacao
+  // plano (so o nome aparece na corrida; o app nao mostra valores)
   Future<List<PricingPlan>> plans();
-  Future<List<InsuranceCoverageOption>> coverages();
-  /// [vehicleId]: preco por minuto do modelo da moto (plano `minute`).
-  Future<Quote> quote(PlanCode plan, InsuranceCoverage coverage, {String? coupon, String? vehicleId});
-  Future<List<PaymentCard>> cards();
-  Future<PaymentCard> addCard(String token);
-  /// `PUT /payments/cards/{id}/default`: cartao usado quando a cobranca nao escolhe um.
-  Future<PaymentCard> setDefaultCard(String id);
-  /// `DELETE /payments/cards/{id}`: `409` com caucao retida ou assinatura ativa; o padrao removido passa ao mais recente.
-  Future<void> deleteCard(String id);
-  Future<Wallet> wallet();
-  Future<List<WalletEntry>> walletLedger();
-  Future<RentalStartResult> startRental(StartRentalRequest request, {String? idempotencyKey});
-
-  /// Dividas em aberto do cliente, acertadas no balcao do galpao (nada se paga no app): pagamentos
-  /// `failed` de aluguel/assinatura e debitos de balcao `pending` ([isCounterMethod]) com saldo devedor
-  /// (`outstandingCents` > 0), mais antigas primeiro.
-  Future<List<Payment>> openDebts();
 
   // aluguel
   Future<Rental?> currentRental();
@@ -130,10 +110,7 @@ abstract class Backend {
 
   // conta
   Future<List<Rental>> rentals();
-  Future<List<Subscription>> subscriptions();
-  Future<Dispute> dispute(String rentalId, String reason, String? description);
   Future<Claim> claim(String rentalId, ClaimType type, String description, {List<String> photoKeys = const []});
-  Future<List<Dispute>> disputes();
   Future<List<Claim>> claims();
   /// URL pre-assinada para anexo (sinistro, boletim de ocorrencia, chat).
   Future<PresignedUpload> supportUpload(UploadContentType contentType);
@@ -313,88 +290,12 @@ class ApiBackend implements Backend {
       _run(() async => (await _api.getPricingApi().listPricingPlans()).data!.items.toList());
 
   @override
-  Future<List<InsuranceCoverageOption>> coverages() =>
-      _run(() async => (await _api.getInsuranceApi().listInsuranceCoverages()).data!.items.toList());
-
-  @override
-  Future<Quote> quote(PlanCode plan, InsuranceCoverage coverage, {String? coupon, String? vehicleId}) =>
-      _run(() async => (await _api.getPricingApi().quotePrice(
-            quoteRequest: QuoteRequest((b) => b
-              ..planCode = plan
-              ..coverage = coverage
-              ..couponCode = (coupon == null || coupon.isEmpty) ? null : coupon
-              ..vehicleId = vehicleId),
-          ))
-          .data!);
-
-  @override
-  Future<List<PaymentCard>> cards() =>
-      _run(() async => (await _api.getPaymentsApi().listPaymentCards()).data!.items.toList());
-
-  @override
-  Future<PaymentCard> addCard(String token) => _run(() async => (await _api.getPaymentsApi().addPaymentCard(
-        idempotencyKey: newIdempotencyKey(),
-        paymentCardCreate: PaymentCardCreate((b) => b
-          ..cardToken = token
-          ..setDefault = true),
-      ))
-          .data!);
-
-  @override
-  Future<PaymentCard> setDefaultCard(String id) =>
-      _run(() async => (await _api.getPaymentsApi().setDefaultPaymentCard(id: id)).data!);
-
-  @override
-  Future<void> deleteCard(String id) => _run(() async {
-        await _api.getPaymentsApi().deletePaymentCard(id: id);
-      });
-
-  @override
-  Future<Wallet> wallet() => _run(() async => (await _api.getWalletApi().getWallet()).data!);
-
-  @override
-  Future<List<WalletEntry>> walletLedger() =>
-      _run(() async => (await _api.getWalletApi().listWalletLedger(limit: 50)).data!.items.toList());
-
-  @override
-  Future<RentalStartResult> startRental(StartRentalRequest request, {String? idempotencyKey}) =>
-      _run(() async => (await _api.getRentalsApi().startRental(
-            idempotencyKey: idempotencyKey ?? newIdempotencyKey(),
-            startRentalRequest: request,
-            // 202 (Pix) e resposta valida.
-            validateStatus: (s) => s != null && s >= 200 && s < 300,
-            extra: _longWait,
-          ))
-          .data!);
-
-  @override
-  Future<List<Payment>> openDebts() => _run(() async {
-        // Todas as paginas: o aviso da home soma todas as dividas em aberto.
-        // `pending` so conta quando e debito de balcao: Pix/cartao `pending` ainda e cobranca em curso.
-        // Um status por vez dentro de cada lista (paginacao), os dois status em paralelo.
-        Future<List<Payment>> debtsOf(PaymentStatus status) async {
-          final debts = <Payment>[];
-          String? cursor;
-          for (var i = 0; i < 20; i++) {
-            final page = (await _api.getPaymentsApi().listPayments(status: status, limit: 100, cursor: cursor)).data!;
-            debts.addAll(page.items.where((p) => (p.outstandingCents ?? 0) > 0 && (status == PaymentStatus.failed || isCounterMethod(p.method))));
-            cursor = page.nextCursor;
-            if (cursor == null || cursor.isEmpty) break;
-          }
-          return debts;
-        }
-
-        final lists = await Future.wait([debtsOf(PaymentStatus.failed), debtsOf(PaymentStatus.pending)]);
-        return lists.expand((l) => l).toList()..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-      });
-
-  @override
   Future<Rental?> currentRental() async => (await currentRentalState()).rental;
 
   @override
   Future<CurrentRentalState> currentRentalState() => _run(() async {
         final data = (await _api.getRentalsApi().getCurrentRental()).data;
-        return (rental: data?.rental, stationSwap: data?.currentStationSwap, batterySwapFeeCents: data?.batterySwapFeeCents);
+        return (rental: data?.rental, stationSwap: data?.currentStationSwap);
       });
 
   @override
@@ -487,20 +388,6 @@ class ApiBackend implements Backend {
   Future<List<Rental>> rentals() => _run(() async => (await _api.getRentalsApi().listRentals()).data!.items.toList());
 
   @override
-  Future<List<Subscription>> subscriptions() =>
-      _run(() async => (await _api.getPaymentsApi().listSubscriptions()).data!.items.toList());
-
-  @override
-  Future<Dispute> dispute(String rentalId, String reason, String? description) =>
-      _run(() async => (await _api.getSupportApi().createDispute(
-            disputeCreate: DisputeCreate((b) => b
-              ..rentalId = rentalId
-              ..reason = reason
-              ..description = description),
-          ))
-          .data!);
-
-  @override
   Future<Claim> claim(String rentalId, ClaimType type, String description, {List<String> photoKeys = const []}) =>
       _run(() async => (await _api.getSupportApi().createClaim(
             claimCreate: ClaimCreate((b) {
@@ -513,10 +400,6 @@ class ApiBackend implements Backend {
             }),
           ))
           .data!);
-
-  @override
-  Future<List<Dispute>> disputes() =>
-      _run(() async => (await _api.getSupportApi().listDisputes(limit: 50)).data!.items.toList());
 
   @override
   Future<List<Claim>> claims() => _run(() async => (await _api.getSupportApi().listClaims(limit: 50)).data!.items.toList());
@@ -563,9 +446,5 @@ class ApiBackend implements Backend {
   @override
   Future<AccountDeletion> deleteAccount() => _run(() async => (await _api.getLgpdApi().deleteMyAccount()).data!);
 }
-
-/// Metodos registrados pelo atendente no balcao (maquininha, Pix no balcao, dinheiro), sem gateway.
-bool isCounterMethod(PaymentMethod method) =>
-    method == PaymentMethod.counterCard || method == PaymentMethod.counterPix || method == PaymentMethod.cash;
 
 final backendProvider = Provider<Backend>((ref) => ApiBackend(ref.watch(apiClientProvider)));

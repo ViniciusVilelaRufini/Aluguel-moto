@@ -86,7 +86,7 @@ final emergencyContactProvider = FutureProvider.autoDispose<EmergencyContact?>((
   return EmergencyContact(name.isEmpty ? phone : name, phone);
 });
 
-/// Plano do aluguel (tarifa por unidade e da pausa).
+/// Plano do aluguel (so o nome aparece na corrida).
 final rentalPlanProvider = FutureProvider.autoDispose.family<PricingPlan?, PlanCode>((ref, code) async {
   final plans = await ref.watch(backendProvider).plans();
   for (final p in plans) {
@@ -130,30 +130,3 @@ const kPausePendingWindow = Duration(seconds: 30);
 
 /// Releitura da ficha da moto (`gpsSleep`) enquanto a pausa espera a trava.
 const kGpsSleepPollInterval = Duration(seconds: 10);
-
-/// Antecedencia do aviso do fim do periodo pre-pago do balcao (mesma janela do
-/// push `rental.prepaid_ending`).
-const kPrepaidEndingWarning = Duration(hours: 1);
-
-/// Fase do periodo pre-pago no balcao: [running] ate 1 h antes do fim, [ending]
-/// na ultima hora e [over] a partir de `prepaidUntil` (o excedente e acertado no galpao).
-enum PrepaidPhase { running, ending, over }
-
-/// `null` = aluguel sem periodo pre-pago (fora do balcao).
-PrepaidPhase? prepaidPhase(DateTime? prepaidUntil, DateTime now) {
-  if (prepaidUntil == null) return null;
-  final until = prepaidUntil.toUtc();
-  final t = now.toUtc();
-  if (!t.isBefore(until)) return PrepaidPhase.over;
-  if (!t.isBefore(until.subtract(kPrepaidEndingWarning))) return PrepaidPhase.ending;
-  return PrepaidPhase.running;
-}
-
-/// Valor pago no balcao pelo periodo (linha `counter_prepaid` do `breakdown`, negativa), ou
-/// `null` sem a linha.
-int? counterPrepaidCents(Rental r) {
-  for (final line in r.breakdown?.lines ?? const <PriceLine>[]) {
-    if (line.code == 'counter_prepaid') return line.amountCents.abs();
-  }
-  return null;
-}

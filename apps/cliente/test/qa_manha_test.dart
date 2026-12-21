@@ -39,13 +39,7 @@ double _opacityOf(WidgetTester t, Finder f) {
 }
 
 class _Slow extends GalpaoBackend {
-  final plansGate = Completer<List<PricingPlan>>();
-  final coveragesGate = Completer<List<InsuranceCoverageOption>>();
   final vehiclesGate = Completer<List<Vehicle>>();
-  @override
-  Future<List<PricingPlan>> plans() => plansGate.future;
-  @override
-  Future<List<InsuranceCoverageOption>> coverages() => coveragesGate.future;
   @override
   Future<List<Vehicle>> depotVehicles(String depotId) => vehiclesGate.future;
 }
@@ -168,22 +162,12 @@ void main() {
     expect(l.returnOutsideRejected, contains('A moto precisa estar dentro'));
     expect(l.returnOutsideRejected, contains('galpão'));
     expect(l.returnOutsideRejected, contains('suporte'));
-    expect(l.returnOutsideRejected, contains('taxa'));
-  });
-
-  test('E-04 caucao cobre o valor da corrida; o que sobrar volta', () {
-    final l = AppLocalizationsPt();
-    final texts = [l.pixText('R\$ 200,00'), l.helpFaq2Text, l.depositHint];
-    for (final s in texts) {
-      expect(s, contains('cobre o valor da corrida'), reason: s);
-      expect(s, contains('o que sobrar volta para você'), reason: s);
-      expect(s, isNot(contains('volta quando você encerra')), reason: s);
-    }
+    expect(l.returnOutsideRejected, isNot(contains('taxa')));
   });
 
   test('E-05 moto sem conexao em "Confira sua moto" nao manda escolher outra', () {
     final l = AppLocalizationsPt();
-    expect(l.handoverVehicleOffline, 'Não conseguimos falar com a moto agora. Tente de novo em instantes ou fale com o operador. Nada foi cobrado.');
+    expect(l.handoverVehicleOffline, 'Não conseguimos falar com a moto agora. Tente de novo em instantes ou fale com o operador.');
     expect(l.handoverVehicleOffline, isNot(contains('outra moto')));
   });
 

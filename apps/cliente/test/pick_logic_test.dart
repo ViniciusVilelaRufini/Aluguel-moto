@@ -34,11 +34,6 @@ VehicleModel catalogModel(String id, String name, int sortOrder, {String categor
   ..updatedAt = DateTime.utc(2026, 10, 22));
 
 void main() {
-  test('preco por minuto "R\$ 0,79/min"', () {
-    expect(perMinuteLabel(79), r'R$ 0,79/min');
-    expect(perMinuteLabel(125), r'R$ 1,25/min');
-  });
-
   test('categoria: a da moto; sem ela, a do modelo no catalogo', () {
     final catalog = {'m1': catalogModel('m1', 'Volti Urbana', 1, category: 'Urbana com cesto')};
     expect(categoryOf(v('1', 'Volti Urbana', modelId: 'm1', category: 'Rotulo da moto'), catalog), 'Rotulo da moto');
@@ -124,22 +119,6 @@ void main() {
     });
     test('liberado', () {
       expect(reserveBlock(session: session(), selected: true), ReserveBlock.none);
-    });
-  });
-
-  group('1a gratis', () {
-    test('so com a promocao ativa e nenhum aluguel anterior', () {
-      final none = customer().rebuild((b) => b.stats.replace(CustomerStats((s) => s
-        ..rentalsCount = 0
-        ..totalSpentCents = 0
-        ..openDisputes = 0)));
-      final some = none.rebuild((b) => b.stats.rentalsCount = 2);
-      expect(firstRideFree(none, promoActive: true), isTrue);
-      expect(firstRideFree(none, promoActive: false), isFalse);
-      expect(firstRideFree(some, promoActive: true), isFalse);
-      // Sem estatisticas nao da para saber: esconde.
-      expect(firstRideFree(customer(), promoActive: true), isFalse);
-      expect(firstRideFree(null, promoActive: true), isFalse);
     });
   });
 

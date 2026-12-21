@@ -104,7 +104,7 @@ final returnContextProvider = FutureProvider.autoDispose.family<ReturnContext, S
 enum ReturnMode { point, depot }
 
 /// Encerrar: mapa dos pontos verdes, so em ponto de devolucao (fora dele o
-/// servidor recusa e so o suporte encerra, com taxa), foto obrigatoria, aguarda
+/// servidor recusa e so o suporte encerra), foto obrigatoria, aguarda
 /// a confirmacao de "travada". Ou **Devolver no galpao** (spec 2026-10-22 3.9):
 /// endereco do galpao e a instrucao de entregar a moto ao operador; quando ele
 /// registra a chegada (`handover.updated` de uma entrega `return_depot` deste
@@ -123,7 +123,7 @@ class ReturnScreen extends ConsumerStatefulWidget {
   final Duration pollInterval;
 
   /// Quanto a tela espera o aluguel sair de `ending`. O servidor desiste da trava
-  /// sem corte (`did_not_stop`) em 120 s e a cobranca pode seguir ate 150 s.
+  /// sem corte (`did_not_stop`) em 120 s e o fechamento pode seguir ate 150 s.
   final Duration lockTimeout;
 
   /// Aberta pela corrida em `ending` ("Ver encerramento"): ja comeca na espera.
@@ -1076,7 +1076,7 @@ class _ParkingPin extends StatelessWidget {
   );
 }
 
-/// Aviso verde do design ("Fora dos pontos verdes nao e possivel encerrar sem taxa.").
+/// Aviso verde do design ("Fora dos pontos verdes nao e possivel encerrar pelo app.").
 class _RuleNote extends StatelessWidget {
   const _RuleNote({required this.text});
   final String text;

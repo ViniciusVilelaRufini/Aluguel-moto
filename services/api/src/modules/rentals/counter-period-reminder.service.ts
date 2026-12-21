@@ -47,8 +47,9 @@ export class CounterPeriodReminderService {
       if (claimed.count !== 1 || !r.prepaidUntil) continue;
       try {
         await this.push.sendToOwner(r.customerId, {
-          title: 'Fim do período',
-          body: `Seu período termina às ${formatTime(r.prepaidUntil)}. O excedente é acertado no galpão.`,
+          // App do cliente sem valores nem tempos (decisoes.md 2026-12-21): o push não cita horário nem cobrança.
+          title: 'Lembrete Volti',
+          body: 'Seu plano está perto do fim. Passe no galpão da Volti para renovar ou devolver a moto.',
           data: { type: 'rental.prepaid_ending', rentalId: r.id },
         });
         sent++;
@@ -58,8 +59,4 @@ export class CounterPeriodReminderService {
     }
     return sent;
   }
-}
-
-function formatTime(at: Date): string {
-  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 }

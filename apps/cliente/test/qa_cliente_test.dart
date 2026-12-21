@@ -59,7 +59,7 @@ PriceBreakdown _breakdown({required int unitCents}) => PriceBreakdown((b) => b
   ..feesCents = 0
   ..totalCents = unitCents * 5);
 
-/// Corrida do modelo Touring: R$ 0,99/min no breakdown; o plano por minuto custa R$ 0,79.
+/// Corrida do modelo Touring (com breakdown de preco que o app nao mostra).
 class _RideB extends FakeBackend {
   _RideB({this.fixed});
   final Rental? fixed;
@@ -96,44 +96,30 @@ void main() {
     final touring = sampleRental().rebuild((b) => b.breakdown.replace(_breakdown(unitCents: 99)));
 
     for (final scale in [1.0, 2.0]) {
-      testWidgets('tarifa do modelo (R\$ 0,99/min) e nao a do plano (R\$ 0,79/min) a ${(scale * 100).round()}%', (t) async {
+      testWidgets('sem tarifa nem custo, mesmo com breakdown no aluguel, a ${(scale * 100).round()}%', (t) async {
         await pumpRide(t, scale: scale, rental: touring);
-        expect(t.widget<Text>(find.descendant(of: find.byKey(const Key('ride-fare')), matching: find.byType(Text)).last).data, 'R\$ 0,99/min');
-        expect(find.text('R\$ 0,79/min'), findsNothing);
+        expect(find.byKey(const Key('ride-fare')), findsNothing);
+        expect(find.textContaining('R\$'), findsNothing);
+        expect(find.text('Tarifa'), findsNothing);
+        expect(find.text('Custo acumulado'), findsNothing);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox());
       });
     }
 
-    testWidgets('sem breakdown no aluguel, cai no preco do plano', (t) async {
-      await pumpRide(t);
-      expect(find.text('R\$ 0,79/min'), findsOneWidget);
-      await t.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('100%: titulo com plano e seguro e as tres metricas lado a lado', (t) async {
+    testWidgets('100%: titulo com estado, plano e seguro; so a metrica de bateria', (t) async {
       await pumpRide(t, rental: touring);
       expect(find.text('Em corrida · Por minuto · Seguro básico'), findsOneWidget);
-      final fare = t.getTopLeft(find.text('Tarifa')), cost = t.getTopLeft(find.text('Custo acumulado'));
-      expect(fare.dy, cost.dy);
-      expect(fare.dx, lessThan(cost.dx));
+      expect(find.text('Bateria'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('200%: titulo so com o estado, plano e seguro em chips, metricas empilhadas sem quebra de palavra', (t) async {
+    testWidgets('200%: titulo so com o estado, plano e seguro em chips, sem quebra', (t) async {
       await pumpRide(t, scale: 2, rental: touring);
       expect(find.text('Em corrida'), findsOneWidget);
       expect(find.widgetWithText(VoltiChip, 'Por minuto'), findsOneWidget);
       expect(find.widgetWithText(VoltiChip, 'Seguro básico'), findsOneWidget);
-      // Uma metrica por linha, todas alinhadas a esquerda.
-      final fare = t.getTopLeft(find.text('Tarifa')), cost = t.getTopLeft(find.text('Custo acumulado')), bat = t.getTopLeft(find.text('Bateria'));
-      expect(fare.dx, cost.dx);
-      expect(cost.dx, bat.dx);
-      expect(fare.dy, lessThan(cost.dy));
-      expect(cost.dy, lessThan(bat.dy));
-      // "Custo acumulado" cabe numa linha (sem "Custo ac / umulado") e o valor tambem.
-      expect(t.getSize(find.text('Custo acumulado')).height, lessThan(40));
-      expect(t.getSize(find.text('R\$ 0,99/min')).height, lessThan(50));
+      expect(find.text('Bateria'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });
@@ -162,20 +148,15 @@ void main() {
     for (final scale in [1.0, 2.0]) {
       final pct = (scale * 100).round();
 
-      testWidgets('valores do resumo e dos precos alinhados na mesma borda direita a $pct%', (t) async {
+      testWidgets('valores do resumo alinhados na borda direita, sem precos de referencia a $pct%', (t) async {
         await pumpPickup(t, GalpaoBackend(), scale: scale);
         final vehicle = find.byKey(const Key('pickup-vehicle')), depot = find.byKey(const Key('pickup-depot'));
         final card = t.getRect(find.ancestor(of: vehicle, matching: find.byType(Container)).first);
         // Valor colado a direita do cartao (menos o respiro de 16), nao no meio.
         expect(t.getTopRight(vehicle).dx, closeTo(card.right - VoltiSpacing.s16, 1));
         expect(t.getTopRight(depot).dx, closeTo(card.right - VoltiSpacing.s16, 1));
-        final day = find.byKey(const Key('pickup-price-day'));
-        await t.scrollUntilVisible(day, 200, scrollable: find.byType(Scrollable).first);
-        await t.pump();
-        final prices = t.getRect(find.byKey(const Key('pickup-reference-prices')));
-        expect(t.getTopRight(day).dx, closeTo(prices.right - VoltiSpacing.s16, 1));
-        // "R$ 89,00/dia" inteiro numa linha.
-        expect(t.getSize(day).height, lessThan(60));
+        expect(find.byKey(const Key('pickup-reference-prices')), findsNothing);
+        expect(find.textContaining('R\$'), findsNothing);
         expect(t.takeException(), isNull);
       });
     }
@@ -299,15 +280,15 @@ void main() {
     }
   });
 
-  group('Q-14 historico: duracao com unidade', () {
+  group('Q-14 historico: sem duracao nem valor', () {
     for (final scale in [1.0, 2.0]) {
-      testWidgets('"4 min 9 s" e nao "04:09" a ${(scale * 100).round()}%', (t) async {
+      testWidgets('so a data no subtitulo a ${(scale * 100).round()}%', (t) async {
         phone(t, scale: scale);
         await t.pumpWidget(testApp(const HistoryScreen(), overrides: [backendProvider.overrideWithValue(_HistoryB())]));
         await t.pumpAndSettle();
-        // Subtitulo "dd/mm hh:mm · 4 min 9 s".
-        expect(find.textContaining(' · 4 min 9 s'), findsOneWidget);
-        expect(find.textContaining(' · 04:09'), findsNothing);
+        expect(find.textContaining('4 min 9 s'), findsNothing);
+        expect(find.textContaining('04:09'), findsNothing);
+        expect(find.textContaining('R\$'), findsNothing);
         expect(t.takeException(), isNull);
       });
     }

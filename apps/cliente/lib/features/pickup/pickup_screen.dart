@@ -10,13 +10,11 @@ import 'package:volti_flutter/volti_flutter.dart';
 import '../../core/backend.dart';
 import '../../core/clock.dart';
 import '../../core/errors.dart';
-import '../../core/geo.dart';
 import '../../core/session.dart';
 import '../../core/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../home/depot_providers.dart';
 import '../home/providers.dart';
-import '../home/pending_payment_banner.dart' show openDebtsProvider;
 import '../pick/depot_selection.dart';
 import '../plan/plan_common.dart';
 import 'depot_hours.dart';
@@ -25,10 +23,9 @@ import 'depot_labels.dart';
 
 /// Pre-reserva no galpao (pre-reserva/balcao, 2026-11-04): "Retirar agora (até
 /// HH:MM)" ou "Agendar" dia e hora no funcionamento do galpao (ate
-/// `maxScheduleDays`), resumo (moto, galpao, horario e o aviso do balcao), os
-/// precos de referencia (diario, semanal, mensal e o seguro basico) e
-/// **Pré-reservar**. Nada se paga no app: plano, seguro, caucao e contrato sao
-/// feitos no balcao. A pre-reserva so vai com o consentimento de localizacao.
+/// `maxScheduleDays`), resumo (moto, galpao, horario e o aviso do balcao) e
+/// **Pré-reservar**. O app nao mostra valores (2026-12-21): plano, seguro e
+/// contrato sao feitos no balcao. A pre-reserva so vai com o consentimento de localizacao.
 ///
 /// O app calcula aberto/fechado e os horarios a partir de `openingHours` (ver
 /// [DepotHours]); o servidor valida de novo.
@@ -163,10 +160,10 @@ class _PickupScreenState extends ConsumerState<PickupScreen> with WidgetsBinding
         ref.invalidate(depotsProvider);
         VoltiToast.show(context, l.vehicleJustTaken, tone: VoltiToastTone.warning);
         context.go('/pick');
-      } else if ((f.status == 409 && f.slug == 'payment-pending') || (f.status == 403 && f.slug == 'customer-delinquent')) {
-        // Valor em aberto: acertado no balcao. A home mostra a pendencia.
-        ref.invalidate(openDebtsProvider);
-        VoltiToast.show(context, l.pickupDebtAtCounter, tone: VoltiToastTone.warning);
+      } else if (isAccountPendingFailure(f)) {
+        // Pendencia financeira: aviso neutro, sem valor nem acao de pagamento (resolvida no balcao).
+        unawaited(ref.read(sessionProvider.notifier).refresh().catchError((_) {}));
+        VoltiToast.show(context, l.accountPendingNotice, tone: VoltiToastTone.warning);
         context.go('/home');
       } else if (f.status == 409 && f.slug == 'reservation-already-active') {
         ref.invalidate(currentReservationProvider);
@@ -214,7 +211,7 @@ class _PickupScreenState extends ConsumerState<PickupScreen> with WidgetsBinding
     final slot = day != null && day.slots.contains(_slot) ? _slot : null;
 
     final whenReady = mode == PickupMode.now ? openNow : slot != null;
-    // So galpao, moto e horario: plano, seguro e pagamento ficam para o balcao.
+    // So galpao, moto e horario: plano, seguro e contrato ficam para o balcao.
     final request = !whenReady
         ? null
         : ReservationCreate((b) => b
@@ -343,8 +340,6 @@ class _PickupScreenState extends ConsumerState<PickupScreen> with WidgetsBinding
                   ],
                   SectionTitle(l.summary),
                   _Summary(selection: sel, when: when),
-                  SectionTitle(l.pickupReferencePrices),
-                  const _ReferencePrices(),
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
@@ -430,51 +425,6 @@ class _Summary extends StatelessWidget {
           ]),
         ],
       ),
-    );
-  }
-}
-
-/// Precos de referencia: diario, semanal e mensal (`GET /plans`) e o seguro
-/// basico (`GET /insurance/coverages`). Sem escolha: o plano e escolhido no
-/// balcao. Falha ao carregar nao trava a pre-reserva (o bloco mostra o erro).
-class _ReferencePrices extends ConsumerWidget {
-  const _ReferencePrices();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l;
-    final scheme = Theme.of(context).colorScheme;
-    final plans = ref.watch(plansProvider);
-    final coverages = ref.watch(coveragesProvider);
-    final Widget body;
-    if (coverages.hasError && !coverages.hasValue) {
-      body = ErrorState(error: coverages.error!, onRetry: () => ref.invalidate(coveragesProvider));
-    } else if (plans.hasError && !plans.hasValue) {
-      body = ErrorState(error: plans.error!, onRetry: () => ref.invalidate(plansProvider));
-    } else if (!plans.hasValue) {
-      body = VoltiSkeleton.card(height: 96, label: l.loading);
-    } else {
-      final list = plans.value!;
-      final reference = [
-        for (final code in kReferencePlans) ...list.where((p) => p.code == code),
-      ];
-      final basic = coverages.value?.where((c) => c.coverage == InsuranceCoverage.basic).firstOrNull;
-      body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final p in reference)
-          _Row(p.name, '${money(p.unitPriceCents)}${l.perUnitShort(unitShortLabel(l, p.unit))}', valueKey: Key('pickup-price-${p.code.name}')),
-        if (basic != null)
-          _Row(
-            l.pickupInsuranceLine(basic.name),
-            basic.premiumCents == 0 ? l.included : money(basic.premiumCents),
-            valueKey: const Key('pickup-price-insurance'),
-          ),
-      ]);
-    }
-    return Container(
-      key: const Key('pickup-reference-prices'),
-      padding: const EdgeInsets.all(VoltiSpacing.s16),
-      decoration: BoxDecoration(color: scheme.surface, borderRadius: VoltiRadii.rLg, boxShadow: VoltiShadows.shadow1),
-      child: body,
     );
   }
 }

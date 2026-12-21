@@ -147,7 +147,6 @@ class _SwapScanScreenState extends ConsumerState<SwapScanScreen> {
         stationId: stationId,
         stationCode: code,
         station: station,
-        feeCents: state.batterySwapFeeCents,
       );
       if (!mounted) return;
       if (swap != null) {

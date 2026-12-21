@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
@@ -14,7 +13,6 @@ import 'package:volti_flutter/volti_flutter.dart';
 import '../../core/app_channel.dart';
 import '../../core/backend.dart';
 import '../../core/battery.dart';
-import '../../core/clock.dart';
 import '../../core/errors.dart';
 import '../../core/geo.dart';
 import '../../core/launcher.dart';
@@ -23,7 +21,6 @@ import '../../core/services.dart';
 import '../../core/session.dart';
 import '../../core/widgets.dart';
 import '../../l10n/app_localizations.dart';
-import '../account/account_common.dart' show formatTimeOrDateTimeSp, isSameDaySp;
 import '../handover/handover_watch.dart';
 import '../home/depot_providers.dart' show swapStationsProvider;
 import '../station_swap/swap_logic.dart';
@@ -35,7 +32,8 @@ import 'vehicle_motion.dart';
 /// Permite desligar o mapa (tiles de rede) nos testes de widget.
 final mapEnabledProvider = Provider<bool>((ref) => true);
 
-/// Aluguel em andamento: tempo, custo, bateria e velocidade ao vivo (WebSocket),
+/// Aluguel em andamento: estado, bateria e velocidade ao vivo (WebSocket), sem
+/// valores nem contagem de tempo (pagamento e no balcao, 2026-12-21),
 /// avisos de zona, pausa, SOS, "Voce esta bem?", reportar problema e **Trocar
 /// bateria** (galpao e estacoes). Chegada no galpao (`handover.updated` de uma
 /// entrega `return_depot` deste aluguel) abre o recibo.
@@ -48,8 +46,6 @@ class RideScreen extends ConsumerStatefulWidget {
 class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   Rental? _rental;
   Object? _loadError;
-  int _elapsed = 0;
-  int _cost = 0;
 
   /// `null` ate o primeiro dado (sem piscar "0").
   double? _speed;
@@ -140,10 +136,6 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
   /// Um toque so em "Trocar bateria"/"Continuar" (sem empilhar duas telas).
   bool _navigating = false;
 
-  /// Fase do periodo pre-pago do balcao no ultimo build: o timer reconstroi quando ela vira
-  /// (tambem em pausa, quando o tempo nao reconstroi a tela).
-  PrepaidPhase? _shownPrepaidPhase;
-
   @override
   void initState() {
     super.initState();
@@ -152,8 +144,8 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
     _load();
   }
 
-  /// Volta do segundo plano (ex.: discador do SOS): o timer nao correu, entao
-  /// relê o aluguel e recalcula o tempo pelo `startedAt` do servidor.
+  /// Volta do segundo plano (ex.: discador do SOS): rele o aluguel (o status pode
+  /// ter mudado enquanto o app estava fechado).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _rental != null) _resync();
@@ -164,28 +156,9 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
       final rental = (await ref.read(backendProvider).currentRentalState()).rental;
       if (!mounted || rental == null) return;
       final prev = _rental?.status;
-      setState(() {
-        _rental = rental;
-        _cost = rental.costCents;
-        _syncElapsed();
-      });
+      setState(() => _rental = rental);
       _statusChanged(prev, rental.status);
-    } catch (_) {
-      if (mounted) setState(_syncElapsed);
-    }
-  }
-
-  /// Tempo de corrida = agora (relogio corrigido pelo servidor) - `startedAt` -
-  /// segundos em pausa. Nao depende de o timer ter rodado. Em pausa, o servidor manda.
-  void _syncElapsed() {
-    final r = _rental;
-    if (r == null) return;
-    if (r.status != RentalStatus.active) {
-      _elapsed = r.elapsedSeconds;
-      return;
-    }
-    final now = ref.read(clockProvider)();
-    _elapsed = math.max(0, now.difference(r.startedAt.toUtc()).inSeconds - r.pausedSeconds);
+    } catch (_) {}
   }
 
   @override
@@ -226,8 +199,6 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
       setState(() {
         _rental = rental;
         _openSwap = isOpenSwap(state.stationSwap) ? state.stationSwap : null;
-        _syncElapsed();
-        _cost = rental.costCents;
         _limit = rental.speedLimitKmh ?? vehicle?.speedLimitKmh;
         if (vehicle != null) {
           _battery = vehicle.knownBatteryPct;
@@ -248,11 +219,7 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
         if (!mounted) return;
         final wasStale = _gpsStale;
         _sincePosition++;
-        if (_rental?.status == RentalStatus.active) {
-          setState(_syncElapsed);
-        } else if (wasStale != _gpsStale || prepaidPhase(_rental?.prepaidUntil, ref.read(clockProvider)()) != _shownPrepaidPhase) {
-          setState(() {});
-        }
+        if (wasStale != _gpsStale) setState(() {});
       });
     } catch (e) {
       if (mounted) setState(() => _loadError = e);
@@ -383,20 +350,8 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
       case RentalUpdated():
         final prev = _rental?.status;
         setState(() {
-          _cost = e.costCents;
           final status = RentalStatus.values.firstWhere((s) => s.name == _camel(e.status), orElse: () => _rental?.status ?? RentalStatus.active);
-          final r = _rental;
-          if (r != null) {
-            // Mantem startedAt como base: os segundos em pausa saem da diferenca
-            // entre o tempo decorrido e o que o servidor contou.
-            final now = ref.read(clockProvider)();
-            final paused = math.max(0, now.difference(r.startedAt.toUtc()).inSeconds - e.elapsedSeconds);
-            _rental = r.rebuild((b) {
-              b.status = status;
-              if (status == RentalStatus.active) b.pausedSeconds = paused;
-            });
-          }
-          _elapsed = e.elapsedSeconds;
+          _rental = _rental?.rebuild((b) => b.status = status);
         });
         if (e.status == 'ended' || e.status == 'force_ended') {
           _goToSummary(e.rentalId);
@@ -544,23 +499,6 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
     if (z.advisory) return z.speedLimitKmh != null ? l.zoneAdvisoryTitle(z.speedLimitKmh!) : l.zoneAdvisoryTitleNoLimit;
     final name = _zoneName(l, z);
     return z.speedLimitKmh != null ? l.zoneTitle(name, z.speedLimitKmh!) : name;
-  }
-
-  /// "R$ 0,79/min" (ou /h, /dia); pausada, a tarifa da pausa. O preco vem da
-  /// linha de tempo do `breakdown` do aluguel (o preco congelado na largada,
-  /// o mesmo da cobranca, inclusive o preco proprio do modelo da moto); sem ele,
-  /// o do plano.
-  String? _fare(AppLocalizations l, PricingPlan? plan, Rental rental, {required bool paused}) {
-    if (plan == null) return null;
-    if (paused) return plan.pausePerMinuteCents == 0 ? l.pauseFree : l.farePerMinute(money(plan.pausePerMinuteCents));
-    final timeLine = rental.breakdown?.lines.where((x) => x.code == 'time' && x.unitCents != null).firstOrNull;
-    final price = money(timeLine?.unitCents ?? plan.unitPriceCents);
-    return switch (plan.unit) {
-      PlanUnit.minute => l.farePerMinute(price),
-      PlanUnit.hour => l.farePerHour(price),
-      PlanUnit.day => l.farePerDay(price),
-      _ => price,
-    };
   }
 
   Future<void> _showWellbeing() async {
@@ -726,7 +664,6 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
         final pauseUndone = pausing && updated.status != RentalStatus.paused;
         setState(() {
           _rental = updated;
-          _syncElapsed();
           if (pausing && updated.status == RentalStatus.paused) _startPausing();
           if (!pausing || pauseUndone) _stopPausing();
         });
@@ -902,7 +839,6 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
     ref.watch(emergencyContactProvider);
     // Zonas compartilhadas com a devolucao (nome da zona no aviso).
     ref.watch(sharedZonesProvider);
-    final fare = _fare(l, plan, r, paused: paused);
     final coverageLabel = r.coverage == InsuranceCoverage.full ? l.coverageFullLong : l.coverageBasicLong;
     // Fonte grande: o titulo fica so com o estado; plano e seguro viram chips.
     final big = MediaQuery.textScalerOf(context).scale(10) > 13;
@@ -919,26 +855,11 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
           : pending
               ? l.pausingBadge
               : paused
-                  ? (fare ?? l.pausedBadge)
+                  ? l.pausedBadge
                   : l.liveBadge,
-      semanticsLabel: paused && !pending && fare != null ? l.pausedFareSemantics(fare) : null,
     );
-    // Aluguel do balcao: periodo pre-pago ate `prepaidUntil`; depois o custo e o excedente,
-    // acertado no galpao.
-    final prepaidUntil = r.prepaidUntil;
-    final phase = prepaidPhase(prepaidUntil, ref.read(clockProvider)());
-    _shownPrepaidPhase = phase;
-    // Antes do fim do periodo o custo e 0: mostra o que foi pago no balcao (linha `counter_prepaid`)
-    // ou, sem ela, nenhuma metrica de custo.
-    final prepaidCents = phase == null || phase == PrepaidPhase.over ? null : counterPrepaidCents(r);
+    // Sem valores, periodo nem cronometro (app sem valores, 2026-12-21): so a bateria.
     final stats = <Widget>[
-      _Stat(l.fareLabel, fare ?? '—', key: const Key('ride-fare'), stacked: big),
-      if (phase == null)
-        _Stat(l.accumulatedCost, money(_cost), ticker: true, stacked: big)
-      else if (phase == PrepaidPhase.over)
-        _Stat(l.rideCounterDueLabel, money(_cost), key: const Key('ride-counter-due'), ticker: true, stacked: big)
-      else if (prepaidCents != null)
-        _Stat(l.ridePrepaidLabel, money(prepaidCents), key: const Key('ride-prepaid'), stacked: big),
       _Stat(l.battery, batteryValue(_battery), ticker: true, stacked: big),
     ];
     final center = _vehiclePos ?? _userPos ?? const LatLng(-23.5614, -46.6559);
@@ -1130,12 +1051,7 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
                     const SizedBox(height: 12),
                   ],
                   if (big) ...[
-                    Text(caption, style: VoltiTypography.caption),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: VoltiTicker(clock(_elapsed), key: const Key('ride-clock'), style: VoltiTypography.timer),
-                    ),
+                    Text(caption, key: const Key('ride-caption'), style: VoltiTypography.heading),
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       stateBadge,
@@ -1144,23 +1060,11 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
                     ]),
                   ] else
                     Row(children: [
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(caption, style: VoltiTypography.caption),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: VoltiTicker(clock(_elapsed), key: const Key('ride-clock'), style: VoltiTypography.timer),
-                          ),
-                        ]),
-                      ),
+                      Expanded(child: Text(caption, key: const Key('ride-caption'), style: VoltiTypography.heading)),
+                      const SizedBox(width: 8),
                       stateBadge,
                     ]),
                   const SizedBox(height: 12),
-                  if (phase != null && prepaidUntil != null) ...[
-                    _PrepaidStrip(phase: phase, until: prepaidUntil, now: ref.read(clockProvider)(), dueCents: _cost),
-                    const SizedBox(height: 12),
-                  ],
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: VoltiRadii.rMd),
@@ -1233,35 +1137,8 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
   }
 }
 
-/// Faixa do periodo pre-pago do balcao: "Periodo ate HH:MM" (com data se o fim e em outro dia); na ultima hora, o aviso do fim
-/// (mesmo texto do push); depois do fim, o valor a acertar no galpao.
-class _PrepaidStrip extends StatelessWidget {
-  const _PrepaidStrip({required this.phase, required this.until, required this.now, required this.dueCents});
-  final PrepaidPhase phase;
-  final DateTime until, now;
-  final int dueCents;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l;
-    // Fim em outro dia (ex.: plano semanal): data + hora, para nao parecer vencido hoje.
-    final sameDay = isSameDaySp(until, now);
-    final label = formatTimeOrDateTimeSp(until, now);
-    return switch (phase) {
-      PrepaidPhase.running => NoticeBanner(key: const Key('ride-prepaid-until'), info: true, icon: LucideIcons.calendarClock, message: l.ridePrepaidUntil(label)),
-      PrepaidPhase.ending => NoticeBanner(key: const Key('ride-prepaid-ending'), icon: LucideIcons.clock, message: sameDay ? l.ridePrepaidEnding(label) : l.ridePrepaidEndingOn(label)),
-      PrepaidPhase.over => NoticeBanner(
-          key: const Key('ride-prepaid-over'),
-          icon: LucideIcons.warehouse,
-          title: l.rideCounterDue(money(dueCents)),
-          message: sameDay ? l.ridePrepaidOver(label) : l.ridePrepaidOverOn(label),
-        ),
-    };
-  }
-}
-
 class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value, {super.key, this.ticker = false, this.stacked = false});
+  const _Stat(this.label, this.value, {this.ticker = false, this.stacked = false});
   final String label, value;
 
   /// Fonte grande: uma metrica por linha (sem `Expanded`), sem quebra no meio da palavra.
@@ -1271,8 +1148,7 @@ class _Stat extends StatelessWidget {
   final bool ticker;
   @override
   Widget build(BuildContext context) {
-    // Em linha, o valor encolhe para caber na coluna (sem encostar no vizinho:
-    // "R$ 89,00/dia" e o custo ficavam colados em telas de 360 dp).
+    // Em linha, o valor encolhe para caber na coluna (sem encostar no vizinho).
     final valueWidget = ticker ? VoltiTicker(value, style: VoltiTypography.heading) : Text(value, style: VoltiTypography.heading, maxLines: 1, softWrap: false);
     final column = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: VoltiTypography.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -1287,10 +1163,9 @@ enum _BadgeMode { live, paused, pending }
 /// Selo "Ao vivo" (ponto piscando), "Pausada" ou neutro enquanto a trava esta
 /// pendente ("Pausando…", "Encerrando…"); troca com cross-fade.
 class _StateBadge extends StatelessWidget {
-  const _StateBadge({required this.mode, required this.label, this.semanticsLabel});
+  const _StateBadge({required this.mode, required this.label});
   final _BadgeMode mode;
   final String label;
-  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -1313,7 +1188,7 @@ class _StateBadge extends StatelessWidget {
             _BadgeMode.live => const _LiveDot(),
           },
           const SizedBox(width: 6),
-          Text(label, style: VoltiTypography.label.copyWith(color: fg), semanticsLabel: semanticsLabel),
+          Text(label, style: VoltiTypography.label.copyWith(color: fg)),
         ]),
       ),
     );

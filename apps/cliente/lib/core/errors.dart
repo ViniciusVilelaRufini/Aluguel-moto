@@ -35,6 +35,19 @@ class AppFailure implements Exception {
 
   bool get isNetwork => kind == FailureKind.network;
 
+  /// Recusa por motivo financeiro (divida, pagamento, caucao, cartao, assinatura...) ou texto
+  /// da API com valor em reais. O app do cliente nao mostra dinheiro nem acao de pagamento
+  /// (2026-12-21): vira o aviso neutro [AppLocalizations.accountPendingNotice].
+  bool get isAccountPending {
+    if (kind != FailureKind.api) return false;
+    final s = slug ?? '';
+    if (s == 'customer-delinquent' || s == 'coupon-invalid') return true;
+    for (final prefix in _moneySlugPrefixes) {
+      if (s.startsWith(prefix)) return true;
+    }
+    return _moneyText.hasMatch(detail ?? '') || _moneyText.hasMatch(title ?? '');
+  }
+
   String message(AppLocalizations l) {
     switch (kind) {
       case FailureKind.network:
@@ -42,6 +55,7 @@ class AppFailure implements Exception {
       case FailureKind.unauthorized:
         return l.errorUnauthorized;
       case FailureKind.api:
+        if (isAccountPending) return l.accountPendingNotice;
         return detail ?? title ?? l.errorGeneric;
       case FailureKind.unknown:
         return l.errorGeneric;
@@ -51,6 +65,12 @@ class AppFailure implements Exception {
   @override
   String toString() => 'AppFailure($kind, $status, $slug, $detail)';
 }
+
+const _moneySlugPrefixes = ['payment-', 'debt-', 'deposit-', 'card-', 'subscription-', 'wallet-', 'counter-'];
+final _moneyText = RegExp(r'R\$|centavo', caseSensitive: false);
+
+/// Atalho de [AppFailure.isAccountPending] para os `catch` das telas.
+bool isAccountPendingFailure(AppFailure f) => f.isAccountPending;
 
 AppFailure toFailure(Object error) {
   if (error is AppFailure) return error;

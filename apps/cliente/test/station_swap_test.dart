@@ -75,14 +75,6 @@ void main() {
   });
 
   group('taxa e erros', () {
-    test('taxa so nos planos por minuto e por hora', () {
-      expect(swapFeeApplies(PlanCode.minute), isTrue);
-      expect(swapFeeApplies(PlanCode.hour), isTrue);
-      expect(swapFeeApplies(PlanCode.day), isFalse);
-      expect(swapFeeApplies(PlanCode.weekly), isFalse);
-      expect(swapFeeApplies(PlanCode.monthly), isFalse);
-    });
-
     test('cada slug vira uma mensagem clara (nunca o texto cru da API)', () {
       expect(swapErrorMessage(l, apiError(404, 'station-not-found')), l.swapErrorInvalidQr);
       expect(swapErrorMessage(l, apiError(422, 'too-far')), l.swapErrorTooFar);
@@ -196,17 +188,11 @@ void main() {
       await settle(t);
     }
 
-    testWidgets('plano por minuto: codigo da moto, baterias e a taxa', (t) async {
+    testWidgets('plano por minuto: codigo da moto e baterias, sem taxa (app sem valores)', (t) async {
       final b = SwapBackend();
       await pumpSheet(t, b);
       expect(find.text('Trocar a bateria da VLT-001 aqui?'), findsOneWidget);
       expect(find.text('Baterias disponíveis: 9'), findsOneWidget);
-      expect(find.byKey(const Key('swap-confirm-fee')), findsOneWidget);
-    });
-
-    testWidgets('plano diario: sem taxa', (t) async {
-      final b = SwapBackend()..rentalNow = sampleRental().rebuild((r) => r.planCode = PlanCode.day);
-      await pumpSheet(t, b);
       expect(find.byKey(const Key('swap-confirm-fee')), findsNothing);
     });
 
@@ -409,7 +395,7 @@ void main() {
       await pumpProgress(t, b, initial: swapFx());
       expect(title(t), l.swapStepOpening);
       expect(find.byKey(const Key('swap-cancel')), findsOneWidget);
-      expect(find.text('Taxa R\$ 5,00 · cobrada no fechamento do aluguel'), findsOneWidget);
+      expect(find.textContaining('R\$'), findsNothing); // sem taxa (app sem valores)
       expect(find.text('Prazo: 03:00'), findsOneWidget);
 
       await push(t, b, swapFx(status: StationSwapStatus.awaitingReturn, slot: 3, expiresAt: thu10.add(const Duration(minutes: 4))), 'awaiting_return');
@@ -434,10 +420,11 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('plano diario (feeCents 0): sem linha de taxa', (t) async {
-      final b = SwapBackend()..server = swapFx(fee: 0);
-      await pumpProgress(t, b, initial: swapFx(fee: 0));
+    testWidgets('troca com taxa no servidor: o app nao mostra a taxa', (t) async {
+      final b = SwapBackend()..server = swapFx(fee: 500);
+      await pumpProgress(t, b, initial: swapFx(fee: 500));
       expect(find.byKey(const Key('swap-fee')), findsNothing);
+      expect(find.textContaining('R\$'), findsNothing);
       await t.pumpWidget(const SizedBox());
     });
 

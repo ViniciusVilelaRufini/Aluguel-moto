@@ -1,15 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:volti_api/volti_api.dart';
 import 'package:volti_cliente/core/connectivity.dart';
 import 'package:volti_cliente/core/launcher.dart';
 import 'package:volti_cliente/core/offline_banner.dart';
-import 'package:volti_cliente/core/session.dart';
 import 'package:volti_cliente/core/shared_vehicle.dart';
-import 'package:volti_cliente/features/home/providers.dart';
 import 'package:volti_cliente/l10n/app_localizations.dart';
 
 import 'helpers.dart';
@@ -63,48 +60,7 @@ class GapBackend extends FakeBackend {
         plan(PlanCode.minute, 'Por minuto', PlanUnit.minute, 79),
         plan(PlanCode.hour, 'Por hora', PlanUnit.hour, 2990),
       ];
-  @override
-  Future<List<InsuranceCoverageOption>> coverages() async => [
-        InsuranceCoverageOption((b) => b
-          ..coverage = InsuranceCoverage.basic
-          ..name = 'Básico'
-          ..description = 'Danos a terceiros'
-          ..premiumCents = 150
-          ..mandatory = true
-          ..active = true),
-        InsuranceCoverageOption((b) => b
-          ..coverage = InsuranceCoverage.full
-          ..name = 'Completo'
-          ..description = 'Franquia zero'
-          ..premiumCents = 490
-          ..mandatory = false
-          ..active = true),
-      ];
-  @override
-  Future<Quote> quote(PlanCode plan, InsuranceCoverage coverage, {String? coupon, String? vehicleId}) async {
-    quotes.add((plan, coverage, coupon));
-    final applied = coupon == 'VOLTI10';
-    final base = plan == PlanCode.hour ? 2990 : 79;
-    return Quote((b) => b
-      ..planCode = plan
-      ..coverage = coverage
-      ..depositCents = 15000
-      ..couponApplied = applied
-      ..breakdown = PriceBreakdown((p) => p
-        ..subtotalCents = base
-        ..discountCents = applied ? 1200 : 0
-        ..insuranceCents = coverage == InsuranceCoverage.full ? 490 : 150
-        ..feesCents = 100
-        ..totalCents = base + 100).toBuilder());
-  }
 
-  @override
-  Future<List<PaymentCard>> cards() async => [];
-  @override
-  Future<Wallet> wallet() async => Wallet((b) => b
-    ..balanceCents = 0
-    ..minutesBalance = 0
-    ..updatedAt = DateTime.utc(2026));
   @override
   Future<Vehicle> vehicleByCode(String code) async {
     codes.add(code);
@@ -112,21 +68,6 @@ class GapBackend extends FakeBackend {
   }
 
   int starts = 0;
-  @override
-  Future<RentalStartResult> startRental(StartRentalRequest request, {String? idempotencyKey}) async {
-    starts++;
-    return RentalStartResult((b) => b
-      ..outcome = RentalStartOutcome.started
-      ..rental = sampleRental().toBuilder()
-      ..deposit = Deposit((d) => d
-        ..id = 'd1'
-        ..customerId = 'c1'
-        ..method = DepositMethod.pix
-        ..status = DepositStatus.held
-        ..amountCents = 15000
-        ..createdAt = DateTime.utc(2026)
-        ..updatedAt = DateTime.utc(2026)).toBuilder());
-  }
 
   @override
   Future<Reservation?> currentReservation() async => reservation;
@@ -174,20 +115,6 @@ void phone(WidgetTester t) {
 }
 
 void main() {
-  test('cupom pendente e limpo ao sair da conta', () async {
-    final container = ProviderContainer(overrides: [
-      sessionProvider.overrideWith(() => _SignOutSession(session())),
-    ]);
-    addTearDown(container.dispose);
-    await container.read(sessionProvider.future);
-    container.listen(pendingCouponProvider, (_, _) {});
-    container.read(pendingCouponProvider.notifier).set('VOLTI10');
-    expect(container.read(pendingCouponProvider), 'VOLTI10');
-    await container.read(sessionProvider.notifier).signOut();
-    await Future<void>.delayed(Duration.zero);
-    expect(container.read(pendingCouponProvider), '');
-  });
-
   group('faixa sem conexao (E-17)', () {
     testWidgets('aparece quando a rede cai, anuncia e some quando volta', (t) async {
       phone(t);
@@ -258,13 +185,6 @@ void main() {
   test('textos pt-BR das novas pecas existem', () async {
     final l = await AppLocalizations.delegate.load(const Locale('pt'));
     expect(l.offlineTitle, 'Sem conexão');
-    expect(l.payAndUnlock, 'Confirmar e destravar');
     expect(l.planTitle, 'Escolha seu plano');
   });
-}
-
-class _SignOutSession extends FakeSession {
-  _SignOutSession(super.initial);
-  @override
-  Future<void> signOut() async => state = const AsyncData(SessionState.signedOut());
 }

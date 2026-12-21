@@ -17,12 +17,12 @@ function setup() {
 }
 
 describe('CounterPeriodReminderService', () => {
-  it('avisa uma vez, com a hora de São Paulo', async () => {
+  it('avisa uma vez, sem valor nem horário (app sem valores, 2026-12-21)', async () => {
     const { prisma, push, svc } = setup();
     expect(await svc.remind(NOW)).toBe(1);
     expect(push.sendToOwner).toHaveBeenCalledWith(C, {
-      title: 'Fim do período',
-      body: 'Seu período termina às 12:30. O excedente é acertado no galpão.',
+      title: 'Lembrete Volti',
+      body: 'Seu plano está perto do fim. Passe no galpão da Volti para renovar ou devolver a moto.',
       data: { type: 'rental.prepaid_ending', rentalId: 'r1' },
     });
     const where = (prisma.rental.findMany.mock.calls[0][0] as any).where;

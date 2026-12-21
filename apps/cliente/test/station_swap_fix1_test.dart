@@ -152,22 +152,15 @@ void main() {
       expect(find.textContaining('Estação: Estação'), findsNothing);
     });
 
-    testWidgets('m-6: taxa exata do aluguel (batterySwapFeeCents) na confirmacao', (t) async {
-      final b = SwapBackend()..batterySwapFeeCents = 500;
+    testWidgets('app sem valores: a confirmacao nao mostra taxa nem R\$', (t) async {
+      final b = SwapBackend();
       late ValueChanged<String> read;
       await pumpScanAt(t, b, (f) => read = f);
       read(largoQr);
       await settle(t);
-      expect(find.text('Taxa R\$ 5,00'), findsOneWidget);
-    });
-
-    testWidgets('m-6: batterySwapFeeCents 0 (plano por minuto com taxa zerada): sem linha de taxa', (t) async {
-      final b = SwapBackend()..batterySwapFeeCents = 0;
-      late ValueChanged<String> read;
-      await pumpScanAt(t, b, (f) => read = f);
-      read(largoQr);
-      await settle(t);
+      expect(find.byKey(const Key('swap-confirm-title')), findsOneWidget);
       expect(find.byKey(const Key('swap-confirm-fee')), findsNothing);
+      expect(find.textContaining('R\$'), findsNothing);
     });
 
     testWidgets('m-9: 503 e 429 mantem a Idempotency-Key; 422 gera outra', (t) async {

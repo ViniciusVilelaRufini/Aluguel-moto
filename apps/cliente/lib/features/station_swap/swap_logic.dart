@@ -51,9 +51,6 @@ SwapStation? swapPromptStation({
   return nearestStationWithin(phone, stations);
 }
 
-/// Taxa por troca so nos planos por minuto e por hora (diario, semanal e mensal: gratis).
-bool swapFeeApplies(PlanCode plan) => plan == PlanCode.minute || plan == PlanCode.hour;
-
 /// Conteudo do QR fixo da estacao: `vst1.<stationId>.<assinatura>`. Devolve o
 /// id da estacao (para o caminho do POST) ou `null` se o formato nao bate. A
 /// assinatura e conferida so pela API.

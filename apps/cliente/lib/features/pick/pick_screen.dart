@@ -6,7 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:volti_api/volti_api.dart';
 import 'package:volti_flutter/volti_flutter.dart';
 
-import '../../core/geo.dart';
 import '../../core/battery.dart';
 import '../../core/session.dart';
 import '../../core/shared_vehicle.dart';
@@ -87,8 +86,6 @@ class _PickScreenState extends ConsumerState<PickScreen> with WidgetsBindingObse
     final depot = depotAsync.value;
     final vehiclesAsync = depot == null ? const AsyncLoading<List<Vehicle>>() : ref.watch(depotVehiclesProvider(depot.id));
     final models = ref.watch(vehicleModelsProvider).value ?? const <String, VehicleModel>{};
-    final fallbackPrice = ref.watch(minutePriceProvider).value;
-    final unlockFee = ref.watch(minuteUnlockFeeProvider).value;
     final session = ref.watch(sessionProvider).value;
     final hasReservation = ref.watch(currentReservationProvider).value != null;
     final hasRental = ref.watch(currentRentalProvider).value != null;
@@ -171,10 +168,8 @@ class _PickScreenState extends ConsumerState<PickScreen> with WidgetsBindingObse
                 category: categoryOf(v, models),
                 photoUrl: models[v.vehicleModelId]?.photoUrl,
                 description: models[v.vehicleModelId]?.description,
-                priceCents: v.pricePerMinuteCents ?? models[v.vehicleModelId]?.pricePerMinuteCents ?? fallbackPrice,
                 selected: v.id == selected?.id,
                 expanded: v.id == _expandedId,
-                unlockFeeCents: unlockFee,
                 onToggleExpanded: () => _toggleExpanded(v.id),
                 onTap: () {
                   if (v.id != selected?.id) VoltiHaptics.selection();
@@ -361,7 +356,7 @@ class _Footer extends StatelessWidget {
 }
 
 /// Cartao da lista: foto do modelo (ou icone), modelo + codigo, categoria,
-/// bateria/autonomia, preco por modelo e radio. Sem distancia (a moto esta no galpao).
+/// bateria/autonomia e radio (sem preco: app sem valores, 2026-12-21). Sem distancia (a moto esta no galpao).
 class _PickCard extends StatefulWidget {
   const _PickCard({
     super.key,
@@ -369,20 +364,15 @@ class _PickCard extends StatefulWidget {
     this.category,
     required this.photoUrl,
     this.description,
-    required this.priceCents,
     required this.selected,
     required this.onTap,
     this.expanded = false,
     this.onToggleExpanded,
-    this.unlockFeeCents,
   });
 
   /// Detalhes abertos (pressionar e segurar, a seta ou a acao do leitor de tela).
   final bool expanded;
   final VoidCallback? onToggleExpanded;
-
-  /// Taxa de desbloqueio do plano avulso (detalhes).
-  final int? unlockFeeCents;
   final Vehicle vehicle;
 
   /// Categoria da moto ou, sem ela, a do modelo no catalogo.
@@ -391,7 +381,6 @@ class _PickCard extends StatefulWidget {
 
   /// Descricao curta do modelo no catalogo (ex.: "1000 W · 32 km/h · cesto e garupa · sem CNH").
   final String? description;
-  final int? priceCents;
   final bool selected;
   final VoidCallback onTap;
 
@@ -404,7 +393,7 @@ class _PickCardState extends State<_PickCard> {
 
   /// Ficha da moto com o que o contrato traz: categoria, potencia e velocidade
   /// (lidas da descricao do catalogo, ex.: "1000 W · 32 km/h"), bateria e
-  /// autonomia, preco por minuto, taxa de desbloqueio e codigo.
+  /// autonomia e codigo.
   List<(String, String)> _specs(AppLocalizations l, String? category, String? description, int? range) {
     final v = widget.vehicle;
     final power = RegExp(r'(\d[\d.]*)\s*W\b').firstMatch(description ?? '')?.group(0);
@@ -414,8 +403,6 @@ class _PickCardState extends State<_PickCard> {
       if (power != null) (l.pickSpecPower, power),
       if (speed != null) (l.pickSpecSpeed, speed),
       (l.pickSpecBattery, v.knownBatteryPct == null || range == null ? l.batteryUnknownValue : l.pickSpecBatteryValue(v.knownBatteryPct!, range)),
-      if (widget.priceCents != null) (l.pickSpecPrice, perMinuteLabel(widget.priceCents!)),
-      if (widget.unlockFeeCents != null) (l.pickSpecUnlock, money(widget.unlockFeeCents!)),
       (l.pickSpecCode, v.code),
     ];
   }
@@ -430,7 +417,6 @@ class _PickCardState extends State<_PickCard> {
     // Bateria desconhecida (`batteryKnown: false`): "—", nunca 0% · ~0 km.
     final pct = v.knownBatteryPct;
     final range = v.knownRangeKm;
-    final price = widget.priceCents == null ? null : perMinuteLabel(widget.priceCents!);
     final description = widget.description?.trim();
     final hasDescription = description != null && description.isNotEmpty;
     final semantics = [
@@ -438,7 +424,6 @@ class _PickCardState extends State<_PickCard> {
       ?category,
       if (hasDescription) description,
       batteryPillSemantics(l, pct, rangeKm: range),
-      if (widget.priceCents != null) l.priceSemantics(money(widget.priceCents!)),
     ].join(', ');
     final dur = VoltiMotion.scaled(context, VoltiMotion.durSpring);
     final url = widget.photoUrl;
@@ -565,14 +550,6 @@ class _PickCardState extends State<_PickCard> {
                               alignment: Alignment.centerLeft,
                               child: BatteryPill(pct, rangeKm: range, light: true, semanticsLabel: batteryPillSemantics(l, pct, rangeKm: range)),
                             ),
-                            if (price != null) ...[
-                              const SizedBox(height: 6),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: VoltiBadge(price, tone: VoltiBadgeTone.info),
-                              ),
-                            ],
                           ],
                         ),
                       ),

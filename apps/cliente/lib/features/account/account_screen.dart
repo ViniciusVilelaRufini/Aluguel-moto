@@ -5,18 +5,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:volti_api/volti_api.dart';
 import 'package:volti_flutter/volti_flutter.dart';
 
-import '../../core/geo.dart';
 import '../../core/launcher.dart';
 import '../../core/legal.dart';
 import '../../core/session.dart';
 import '../../core/widgets.dart';
 import 'account_common.dart';
 import 'privacy_screen.dart';
-import 'subscriptions_screen.dart';
 
-/// Conta (AccountScreen do design): perfil com selos e grupos Plano, Viagens, Ajuda e
-/// Privacidade (LGPD). Nada se paga no app: carteira e plano so com saldo ou assinatura
-/// ativa (telas so de leitura) e sem cartoes nem recarga.
+/// Conta (AccountScreen do design): perfil com selos e grupos Viagens, Ajuda e
+/// Privacidade (LGPD). O app nao mostra valores nem pagamento (2026-12-21): sem
+/// carteira, plano/assinatura, cartoes nem contestacao (tudo no balcao).
 ///
 /// Cupons e indicacao, estacoes de troca de bateria e agendamento de manutencao
 /// dependem de contrato (docs/decisoes.md) e ficam fora ate la.
@@ -28,11 +26,6 @@ class AccountScreen extends ConsumerWidget {
     final l = context.l;
     final s = ref.watch(sessionProvider).value;
     final c = s?.customer;
-    final w = ref.watch(walletProvider).value;
-    final showWallet = w != null && (w.balanceCents > 0 || w.minutesBalance > 0);
-    final subs = ref.watch(subscriptionsProvider).value;
-    final current = subs == null ? null : activeSubscription(subs);
-    final active = current?.status == SubscriptionStatus.active ? current : null;
     final history = ref.watch(historyProvider);
     final emergency = c?.emergencyContactName;
 
@@ -42,32 +35,6 @@ class AccountScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(VoltiSpacing.screenGutter, VoltiSpacing.s16, VoltiSpacing.screenGutter, VoltiSpacing.s40),
         children: VoltiStagger.wrap([
           _Profile(customer: c, kyc: s?.kyc ?? KycStatus.notStarted),
-          // Nada se paga no app (balcao): carteira e plano so aparecem, para leitura, com
-          // saldo ou assinatura ativa; cartoes nunca.
-          if (showWallet || active != null)
-            VoltiListGroup(title: l.groupPlan, children: [
-              if (active != null)
-                ListRow(
-                  icon: LucideIcons.calendarClock,
-                  iconTone: ListRowTone.brand,
-                  title: subscriptionName(context, active.planCode),
-                  subtitle: active.cancelAtPeriodEnd == true
-                      ? l.subscriptionEndsOn(formatDaySp(active.currentPeriodEnd))
-                      : l.subscriptionValidUntil(formatDaySp(active.currentPeriodEnd)),
-                  trailing: ListRowTrailing.chevron,
-                  onTap: () => context.push('/account/subscriptions'),
-                ),
-              if (showWallet)
-                ListRow(
-                  key: const Key('account-wallet'),
-                  icon: LucideIcons.wallet,
-                  title: l.wallet,
-                  value: money(w.balanceCents),
-                  subtitle: w.minutesBalance > 0 ? l.minutesBalance(w.minutesBalance) : null,
-                  trailing: ListRowTrailing.chevron,
-                  onTap: () => context.push('/account/wallet'),
-                ),
-            ]),
           VoltiListGroup(title: l.groupTrips, children: [
             ListRow(
               icon: LucideIcons.history,
@@ -78,7 +45,7 @@ class AccountScreen extends ConsumerWidget {
             ),
             ListRow(
               icon: LucideIcons.fileText,
-              title: l.disputeOrClaim,
+              title: l.requestsTitle,
               trailing: ListRowTrailing.chevron,
               onTap: () => context.push('/account/requests'),
             ),

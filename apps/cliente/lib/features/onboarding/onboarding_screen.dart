@@ -13,7 +13,6 @@ import '../../core/services.dart';
 import '../../core/session.dart';
 import '../../core/widgets.dart';
 import '../../l10n/app_localizations.dart';
-import 'payment_step.dart';
 import 'step_shell.dart';
 
 /// Cadastro depois do login (o codigo e o passo 1 de 4, em otp_step.dart):
@@ -27,7 +26,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-const onboardingDataStep = 0, onboardingDocsStep = 1, onboardingPaymentStep = 2, onboardingStatusStep = 3;
+const onboardingDataStep = 0, onboardingDocsStep = 1, onboardingStatusStep = 2;
 
 /// Passo inicial do onboarding. Sem KYC iniciado o passo de dados (nome, CPF e
 /// nascimento) e obrigatorio mesmo com termos ja aceitos: esses dados so existem
@@ -75,7 +74,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final from = _from ?? (step == onboardingDataStep ? -1 : null);
     return OnboardingStepSwitcher(
       step: step,
-      framed: const {onboardingDataStep, onboardingDocsStep, onboardingPaymentStep},
+      framed: const {onboardingDataStep, onboardingDocsStep},
       progressFrom: from == null || from == onboardingStatusStep ? null : from + 1,
       child: switch (step) {
         onboardingDataStep => ConsentStep(
@@ -111,16 +110,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             },
             alreadySubmitted: session.kyc == KycStatus.pending || session.kyc == KycStatus.approved,
             onBack: () => _go(onboardingDataStep),
-            onSubmitted: () => _go(onboardingPaymentStep),
+            // Sem passo de pagamento (app sem valores, 2026-12-21): o envio do KYC conclui o cadastro.
+            onSubmitted: _finish,
             // CPF ja usado em outra conta: volta ao campo de CPF, sem reenviar.
             onCpfRejected: () {
               _cpfRejected = _cpf;
               _go(onboardingDataStep);
             },
-          ),
-        onboardingPaymentStep => PaymentStep(
-            onBack: () => _go(onboardingDocsStep),
-            onDone: _finish,
           ),
         _ => VerificationStatusScreen(fromOnboarding: true, onResend: () => _go(onboardingDataStep)),
       },

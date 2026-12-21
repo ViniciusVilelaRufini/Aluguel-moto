@@ -212,9 +212,9 @@ void main() {
       await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused', elapsedSeconds: 130, costCents: 260));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused'));
       await t.pump();
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'active', elapsedSeconds: 140, costCents: 270));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'active'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(find.textContaining('GPS dela está desligado com a ignição desligada'), findsOneWidget);
@@ -243,10 +243,10 @@ void main() {
       await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused', elapsedSeconds: 130, costCents: 260));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused'));
       await t.pump();
       expect(b.eventCalls, 0, reason: 'a pausa pedida pelo cliente nao e surpresa');
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'active', elapsedSeconds: 140, costCents: 270));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'active'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(b.eventCalls, 1);
@@ -260,7 +260,7 @@ void main() {
       final b = _BenchRide(vehicle: _benchBike());
       b.events = [_sysEvent('A moto foi travada; retome pelo app para seguir.', type: RentalEventType.paused)];
       await pumpRide(t, b);
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused', elapsedSeconds: 140, costCents: 270));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(find.text('A moto foi travada; retome pelo app para seguir.'), findsOneWidget);
@@ -269,7 +269,7 @@ void main() {
 
     testWidgets('encerrando: estado proprio, sem Pausar, e reabre a espera da trava', (t) async {
       await pumpRide(t, _BenchRide(vehicle: _benchBike()));
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'ending', elapsedSeconds: 140, costCents: 270));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'ending'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(find.textContaining('Encerrando… aguardando a trava'), findsOneWidget);
@@ -283,9 +283,9 @@ void main() {
       final b = _BenchRide(vehicle: _benchBike());
       b.events = [_sysEvent('A moto não parou; pare e peça o encerramento de novo.')];
       await pumpRide(t, b);
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'ending', elapsedSeconds: 140, costCents: 270));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'ending'));
       await t.pump();
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'active', elapsedSeconds: 150, costCents: 280));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'active'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(find.text('A moto não parou; pare e peça o encerramento de novo.'), findsOneWidget);
@@ -320,11 +320,12 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('pausa sem custo: "Pausa sem custo" em vez de R\$ 0,00/min', (t) async {
+    testWidgets('pausada: selo neutro "Pausada", sem tarifa nem "sem custo" (app sem valores)', (t) async {
       await pumpRide(t, _BenchRide(vehicle: _benchBike(), pausePrice: 0, status: RentalStatus.paused));
       await t.pump(const Duration(milliseconds: 300));
-      expect(find.text('R\$ 0,00/min'), findsNothing);
-      expect(find.text('Pausa sem custo'), findsWidgets);
+      expect(find.textContaining('R\$'), findsNothing);
+      expect(find.textContaining('sem custo'), findsNothing);
+      expect(find.text('Pausada'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
   });
@@ -406,7 +407,7 @@ void main() {
       await t.pumpAndSettle();
       await takeAndEnd(t);
       expect(find.text('Aguardando a moto travar'), findsOneWidget);
-      bus.add(const RentalUpdated(rentalId: 'r1', status: 'active', elapsedSeconds: 10, costCents: 100));
+      bus.add(const RentalUpdated(rentalId: 'r1', status: 'active'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 100));
       expect(find.text('Aguardando a moto travar'), findsNothing);
@@ -509,7 +510,7 @@ void main() {
       expect(find.textContaining('Pausando'), findsNothing);
       // _userTarget limpo: uma pausa tardia depois e surpresa (avisa de novo).
       b.events = [_sysEvent('A moto foi travada; retome pelo app para seguir.', type: RentalEventType.paused, minute: 6)];
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused', elapsedSeconds: 140, costCents: 270));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(b.eventCalls, 2);
@@ -540,9 +541,9 @@ void main() {
       final b = _BenchRide(vehicle: _benchBike())..events = [_sysEvent('A moto não parou; pare e peça o encerramento de novo.')];
       final open = ReturnScreensOpen()..count = 1;
       await pumpRide(t, b, extra: [returnScreensOpenProvider.overrideWithValue(open)]);
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'ending', elapsedSeconds: 140, costCents: 270));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'ending'));
       await t.pump();
-      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'active', elapsedSeconds: 150, costCents: 280));
+      rt.emit(const RentalUpdated(rentalId: 'r1', status: 'active'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(b.eventCalls, 0, reason: 'a devolucao aberta e quem avisa');
@@ -809,17 +810,6 @@ void main() {
 
     test('endRental', () async {
       await _ignore(() => backend.endRental('r1', 'k1', idempotencyKey: 'key-12345678'));
-      expect(adapter.calls.single.receiveTimeout, kLongReceiveTimeout);
-    });
-
-    test('startRental (sem tela que chame hoje; o Backend ja manda)', () async {
-      await _ignore(() => backend.startRental(
-          StartRentalRequest((b) => b
-            ..vehicleId = 'v1'
-            ..planCode = PlanCode.minute
-            ..coverage = InsuranceCoverage.basic
-            ..depositMethod = DepositMethod.card),
-          idempotencyKey: 'key-12345678'));
       expect(adapter.calls.single.receiveTimeout, kLongReceiveTimeout);
     });
 
