@@ -23,10 +23,10 @@ function authWith(overrides: Parameters<typeof getConfig>[1]): Template {
 describe('AuthStack', () => {
   const t = () => templateOf(stacksFor('dev').auth);
 
-  it('staff pool enforces MFA (ON) and has the 5 groups', () => {
+  it('staff pool has no MFA (decisão 2026-12-21) and has the 5 groups', () => {
     t().hasResourceProperties('AWS::Cognito::UserPool', {
       UserPoolName: 'volti-dev-staff',
-      MfaConfiguration: 'ON',
+      MfaConfiguration: 'OFF',
     });
     const groups = Object.values(t().findResources('AWS::Cognito::UserPoolGroup')).map((g: any) => g.Properties.GroupName);
     expect(groups.sort()).toEqual(['admin', 'campo', 'financeiro', 'operacao', 'suporte']);
