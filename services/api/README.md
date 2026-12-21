@@ -89,7 +89,7 @@ trava, uma pré-sequência parada com as mesmas regras (Redis `iot:relay-lock:pr
 movimento (telemetria ou `reported`) e amostra rejeitada/fraca zeram a sequência (o `reported` mantém a ordem,
 `newestDeviceTs`); reconexão e queda/volta apagam tudo. Ao começar a espera (pedido online, ou a volta de `waiting_online` pela
 varredura) a trava só **semeia** a sequência dela daí — nunca corta no pedido (a última amostra da semente pode ter até 10 s, e a
-ponte recusa corte com dado > 7 s). O corte continua saindo só na chegada de uma telemetria parada fresca, com a sequência
+ponte recusa corte com dado > 11 s; a API só corta com amostra de até 10 s, `RELAY_CUT_FRESH_MS`, bancada 2026-12-21). O corte continua saindo só na chegada de uma telemetria parada fresca, com a sequência
 confirmada e a velocidade ao vivo fresca < 3 km/h: moto parada há ≥ 20 s corta na próxima posição, em até ~10 s (antes,
 20–30 s). Erro no Redis da pré-sequência = não semeia nesta instância e tenta apagá-la (log
 `relay_lock_prerun_failed`/`relay_lock_prerun_read_failed`); a trava segue o fluxo normal. Custo: por telemetria, o lock por

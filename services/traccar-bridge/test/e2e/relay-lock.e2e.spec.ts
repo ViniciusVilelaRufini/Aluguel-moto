@@ -459,8 +459,8 @@ describe('e2e em processo: J16 (Traccar falso) → ponte → MQTT → API → po
     expect(w.outcomes('c4c')).toEqual([{ commandId: 'c4c', status: 'confirmed' }]);
   });
 
-  it('(4d) A4-4: GPS 8 s atrás (posição mais velha que CUT_FRESH_MS = 7 s): nada é cortado; o lock falha seguro', async () => {
-    w = await world({ fixLagMs: 8_000 });
+  it('(4d) A4-4: GPS 12 s atrás (mais velha que RELAY_CUT_FRESH_MS = 10 s e CUT_FRESH_MS = 11 s): nada é cortado; o lock falha seguro', async () => {
+    w = await world({ fixLagMs: 12_000 });
     await connectAndRide(w, 9);
     expect(await w.lock('c4d')).toEqual({ commandId: 'c4d', status: 'in_progress' });
     for (let i = 0; i < 30; i++) {
@@ -474,7 +474,19 @@ describe('e2e em processo: J16 (Traccar falso) → ponte → MQTT → API → po
     expect(w.outcomes('c4d').at(-1)).toMatchObject({ commandId: 'c4d', status: 'failed' });
   });
 
-  it('(4e) bancada 2026-12-02: posição chegando com 3–9 s (Traccar + GPS) corta na primeira parada fresca (≤ 6 s)', async () => {
+  it('(4f) bancada 2026-12-21: J16 + Traccar com toda posição 8 s atrás: corta e manda engineStop (antes: did_not_stop)', async () => {
+    w = await world({ fixLagMs: 8_000 });
+    await connectAndRide(w, 9);
+    expect(await w.lock('c4f')).toEqual({ commandId: 'c4f', status: 'in_progress' });
+    for (let i = 0; i < 10 && w.traccar.commands.length === 0; i++) {
+      await w.ride(0);
+      await w.step(5_000);
+    }
+    expect(w.cuts()).toHaveLength(1);
+    expect(w.traccar.commands.map((c) => c.type)).toEqual(['engineStop']);
+  });
+
+  it('(4e) bancada 2026-12-02: posição chegando com 3–9 s (Traccar + GPS) corta na primeira parada fresca (≤ 10 s)', async () => {
     w = await world({ fixLagMs: 4_000 });
     await connectAndRide(w, 9);
     expect(await w.lock('c4e')).toEqual({ commandId: 'c4e', status: 'in_progress' });

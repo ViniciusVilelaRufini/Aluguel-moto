@@ -1463,3 +1463,10 @@ Motivo: na bancada (VLT-0059), "Pausar"/"Bloquear" terminavam "sem confirmação
 - **Recusa por motivo financeiro** (`customer-delinquent`, `payment-*`, `debt-*`, `deposit-*`, `card-*`, `subscription-*`, `wallet-*`, `counter-*`, `coupon-invalid` ou texto com "R$") vira "Há uma pendência na sua conta. Fale com o balcão da Volti.", sem valor nem ação de pagamento; `Customer.delinquent` mostra o mesmo aviso na home. Push com o app aberto sobre valores e `rental.prepaid_ending` não viram aviso na tela.
 - **Contrato intacto:** nenhum fluxo do cliente envia campo de pagamento (a pré-reserva manda `vehicleId`, `depotId`, `pickupMode`, `pickupAt`; o contrato já ignora `planCode`, `coverage`, `depositMethod`, `cardId` e `couponCode`). API, contrato e painel não mudaram; os endpoints de pagamento seguem no contrato para o painel e o balcão.
 - **Push com o app fechado:** o `CounterPeriodReminderService` (API) agora manda "Lembrete Volti · Seu plano está perto do fim. Passe no galpão da Volti para renovar ou devolver a moto." — sem horário nem cobrança.
+
+## 2026-12-21 · Trava só relé: frescor do corte 10 s na API e 11 s na ponte (branch `fix/trava-frescor-10s`) · status: aplicada (sem mudança de contrato)
+
+- **Problema (bancada 2026-12-21):** com a moto parada, o J16 manda posição a cada 5 s, mas cada uma chega à API com 7–8 s (o J16 entrega o fix já ~4,5 s atrás e o Traccar soma ~3 s). Com `RELAY_CUT_FRESH_MS` = 6 s (2026-12-16) nenhuma amostra servia: pausa e devolução terminavam `did_not_stop` com a moto parada.
+- **Decisão (do dono, entre 6/10/15 s):** a API corta com a última amostra de até 10 s (`RELAY_CUT_FRESH_MS` = `SPEED_FRESH_MS`) e a ponte aceita até 11 s (`CUT_FRESH_MS`). Continuam valendo ≥ 3 amostras paradas cobrindo ≥ 20 s e velocidade ao vivo < 3 km/h.
+- **Risco aceito:** se o cliente arrancar nos últimos ~10 s, o corte pode pegar a moto começando a andar; o relé corta o sinal do acelerador (a moto perde força, não freia).
+- **Testes:** `relay-lock.service.spec.ts` (7,5 s de atraso corta), `delta.spec.ts`, `bridge.int.spec.ts`, e2e (4d) 12 s não corta e (4f) 8 s corta.

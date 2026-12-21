@@ -32,8 +32,10 @@ export const RELAY_MAX_SAMPLE_GAP_MS = 12_000;
  * a mesma idade um instante depois: com a amostra entre 7 e 10 s a API gravava `travada: true`, a ponte recusava (`stale`) e
  * nada tentava de novo — a trava terminava `timeout` com a moto andando (bancada 2026-12-02: J16 + Traccar entregam a posição
  * 3–9 s depois da hora do GPS). Com amostra mais velha que isto, a trava espera a próxima (a sequência continua valendo).
+ * Bancada 2026-12-21 (decisão do dono): o J16 entrega a posição já ~4,5 s atrás e o Traccar soma ~3 s — toda amostra chega com
+ * 7–8 s e 6 s nunca cortava (`did_not_stop` com a moto parada). 10 s (= `SPEED_FRESH_MS`), com a ponte em 11 s.
  */
-export const RELAY_CUT_FRESH_MS = 6_000;
+export const RELAY_CUT_FRESH_MS = 10_000;
 
 /** Telemetria vista pelo `TelemetryService`: `accepted` = o `LiveStateStore` aceitou a velocidade (fresca, em ordem, fora da graça). */
 export interface RelaySample {
