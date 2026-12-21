@@ -55,21 +55,21 @@ describe('API pública (F3)', () => {
 });
 
 describe('cutRefusal (segunda guarda da ponte)', () => {
-  it('A4-4: frescor do corte = 7 s (TIMER de 5 s + folga; uma amostra perdida já recusa)', () => {
-    expect(CUT_FRESH_MS).toBe(7_000);
-    expect(cutRefusal({ online: true, mem: { last: { ...fresh.last, fixTime: now - 7_000 } }, now })).toBeNull();
-    expect(cutRefusal({ online: true, mem: { last: { ...fresh.last, fixTime: now - 7_001 } }, now })).toBe('stale');
-    expect(cutRefusal({ online: true, mem: { last: { ...fresh.last, fixTime: now - 10_000 } }, now })).toBe('stale');
+  it('bancada 2026-12-21: frescor do corte = 11 s (J16 + Traccar entregam a posição com 7–8 s)', () => {
+    expect(CUT_FRESH_MS).toBe(11_000);
+    expect(cutRefusal({ online: true, mem: { last: { ...fresh.last, fixTime: now - 8_000 } }, now })).toBeNull();
+    expect(cutRefusal({ online: true, mem: { last: { ...fresh.last, fixTime: now - 11_000 } }, now })).toBeNull();
+    expect(cutRefusal({ online: true, mem: { last: { ...fresh.last, fixTime: now - 11_001 } }, now })).toBe('stale');
   });
 
-  it('corta só online, sem corte ativo, sem envio recente e com posição de até 7 s abaixo de 3 km/h', () => {
+  it('corta só online, sem corte ativo, sem envio recente e com posição de até 11 s abaixo de 3 km/h', () => {
     expect(cutRefusal({ online: true, mem: fresh, now })).toBeNull();
     expect(cutRefusal({ online: false, mem: fresh, now })).toBe('offline');
     expect(cutRefusal({ online: true, mem: lockedNow, now })).toBe('already_blocked');
     expect(cutRefusal({ online: true, mem: fresh, now, lastStopSentAt: now - 29_999 })).toBe('recently_sent');
     expect(cutRefusal({ online: true, mem: fresh, now, lastStopSentAt: now - 30_000 })).toBeNull();
     expect(cutRefusal({ online: true, mem: {}, now })).toBe('no_position');
-    expect(cutRefusal({ online: true, mem: { last: { ...fresh.last, fixTime: now - 10_001 } }, now })).toBe('stale');
+    expect(cutRefusal({ online: true, mem: { last: { ...fresh.last, fixTime: now - 11_001 } }, now })).toBe('stale');
     expect(cutRefusal({ online: true, mem: { last: { ...fresh.last, speedKmh: 3 } }, now })).toBe('moving');
   });
 
