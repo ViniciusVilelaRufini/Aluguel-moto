@@ -137,15 +137,14 @@ export class AuthStack extends Stack {
     });
     for (const idp of idpConstructs) this.customerClient.node.addDependency(idp);
 
-    // Staff: users created by an admin only, MFA required (TOTP), 5 groups.
+    // Staff: users created by an admin only, no MFA (owner decision 2026-12-21: e-mail + password), 5 groups.
     this.staffPool = new cognito.UserPool(this, 'StaffPool', {
       userPoolName: `volti-${cfg.name}-staff`,
       selfSignUpEnabled: false,
       signInAliases: { email: true },
       autoVerify: { email: true },
       standardAttributes: { email: { required: true, mutable: true } },
-      mfa: cognito.Mfa.REQUIRED,
-      mfaSecondFactor: { sms: false, otp: true },
+      mfa: cognito.Mfa.OFF,
       passwordPolicy: { ...password, minLength: 12, requireSymbols: true },
       accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
       deletionProtection: !cfg.disposable,

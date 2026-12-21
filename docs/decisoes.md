@@ -1476,3 +1476,10 @@ Motivo: na bancada (VLT-0059), "Pausar"/"Bloquear" terminavam "sem confirmação
 - **Problema (treinamento):** um Bloquear do painel (origem `staff`) ou trava de sistema deixava o app do cliente preso em "A moto foi bloqueada pela equipe" até um Desbloquear no painel.
 - **Decisão do dono:** com `ALLOW_CUSTOMER_STAFF_UNLOCK=true` (só no perfil `single`/dev; a API recusa subir com `VOLTI_ENV=prod`), o unlock de cliente/campo apaga a origem e o hold e destrava; `lockedByStaff` só vale para modo roubada. Produção continua com a regra original.
 - **Testes:** `base-iot-gateway.relay.spec.ts` (cliente desfaz lock da equipe; modo roubada continua recusando).
+
+## 2026-12-21 · Painel sem verificação em dois fatores (branch `feat/painel-sem-2fa`) · status: aplicada (sem mudança de contrato)
+
+- **Decisão do dono (confirmada após aviso do risco):** o pool interno (`volti-<env>-staff`) passa a `MfaConfiguration: OFF`; login do painel só com e-mail e senha. Aplicado no dev com `set-user-pool-mfa-config` e no CDK (`Mfa.OFF`), para o próximo deploy não religar.
+- **Risco aceito:** quem descobrir a senha de alguém da equipe entra no painel (bloqueio de motos, localização e dados de clientes). Senha forte (mín. 12, com símbolo) continua obrigatória.
+- **Painel:** a tela Equipe não mostra mais a coluna "2FA" nem "2FA obrigatório". O fluxo de login continua tratando `SOFTWARE_TOKEN_MFA`/`MFA_SETUP` caso o MFA volte.
+- Revoga o "pool interno com MFA" do CLAUDE.md (arquitetura).

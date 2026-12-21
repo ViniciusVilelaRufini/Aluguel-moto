@@ -33,7 +33,7 @@ export default function TeamPage() {
   const [tab, setTab] = useState<'team' | 'audit'>(params.get('tab') === 'audit' ? 'audit' : 'team');
   return (
     <Page>
-      <PageHeader subtitle="Cada perfil vê só o que precisa · 2FA obrigatório">
+      <PageHeader subtitle="Cada perfil vê só o que precisa">
         <SegmentedControl options={[{ value: 'team', label: 'Equipe' }, { value: 'audit', label: 'Auditoria' }]} value={tab} onChange={setTab} style={{ width: 260 }} />
       </PageHeader>
       <TabPanel k={tab}>{tab === 'team' ? <Team /> : <Audit entityId={params.get('entity') ?? undefined} />}</TabPanel>
@@ -64,7 +64,6 @@ function Team() {
           { key: 'name', label: 'Pessoa', render: (r) => <span style={{ fontWeight: 600 }}>{staffLabel(r)}</span> },
           { key: 'email', label: 'E-mail' },
           { key: 'groups', label: 'Perfil', render: (r) => <span style={{ display: 'inline-flex', gap: 4 }}>{r.groups.map((g) => <Badge key={g} size="sm" tone={TONE[g]}>{GROUP_LABEL[g]}</Badge>)}</span> },
-          { key: 'mfa', label: '2FA', render: (r) => (r.mfaEnabled === false ? <Badge size="sm" tone="warning">Pendente</Badge> : <Badge size="sm" tone="success" icon="ShieldCheck">Ativo</Badge>) },
           { key: 'active', label: 'Conta', render: (r) => <Pill tone={r.active ? 'success' : 'neutral'}>{r.active ? 'Ativa' : 'Inativa'}</Pill> },
           { key: 'lastLoginAt', label: 'Último acesso', align: 'right', render: (r) => (r.lastLoginAt ? timeAgo(r.lastLoginAt) : 'nunca') },
         ]} /></div>
