@@ -35,6 +35,8 @@ const OFFLINE_REGRESSION: VehicleCommand['status'][] = ['pending', 'in_progress'
 /** Trava pedida depois de instalar um rastreador (I1/N1). */
 export const TRACKER_INSTALL_PURPOSE = 'tracker_install';
 const PARKING_LOCK_PURPOSES = new Set(['rental_end', 'rental_force_end', 'rental_depot_return', 'rental_start_rollback', TRACKER_INSTALL_PURPOSE]);
+/** Trava de sistema que só repete a pausa do cliente (`retryPauseLocks`). */
+const CUSTOMER_LOCK_RETRY_PURPOSE = 'rental_pause';
 
 /**
  * Autoridade do ator: cliente → `customer`; staff com admin/operacao → `staff`; demais staff (ex.: só `campo`) → `field`;
@@ -51,7 +53,12 @@ export function lockOriginOf(authority: CommandAuthority, purpose?: string): Loc
   if (authority === 'customer') return 'customer';
   if (authority === 'staff') return 'staff';
   if (authority === 'field') return null;
-  return purpose && PARKING_LOCK_PURPOSES.has(purpose) ? null : 'system';
+  if (purpose && PARKING_LOCK_PURPOSES.has(purpose)) return null;
+  // Nova tentativa da pausa (job de sistema) repete a trava pedida pelo cliente: origem `customer`, para o cliente retomar.
+  // Com `system`, a retomada era recusada como "bloqueada pela equipe" (bancada 2026-12-21). `customer` nunca rebaixa uma
+  // origem staff/system já gravada (setLockOrigin).
+  if (purpose === CUSTOMER_LOCK_RETRY_PURPOSE) return 'customer';
+  return 'system';
 }
 
 export interface DispatchInput {
