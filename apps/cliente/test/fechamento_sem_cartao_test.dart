@@ -8,18 +8,18 @@ import 'package:volti_cliente/core/router.dart';
 import 'package:volti_cliente/core/services.dart';
 import 'package:volti_cliente/core/session.dart';
 import 'package:volti_cliente/features/summary/summary_screen.dart';
-import 'package:volti_flutter/volti_flutter.dart';
 
 import 'galpao_fixtures.dart';
 import 'helpers.dart';
 
-/// Task 16 das lacunas (R2-01): fechamento sem cartao. Recibo com a situacao do pagamento
-/// (pago / pendente / processando, caucao usada), aviso de pendencia na home e reserva recusada
-/// com 409 `payment-pending`. Balcao: nada se paga no app; o saldo e acertado no galpao (sem
-/// "Pagar agora").
+/// Task 16 das lacunas (R2-01), revista em 2026-12-21: o app do cliente nao mostra valores nem
+/// pagamento. Recibo pendente/processando vira so "Moto travada." (sem valor, caucao nem situacao do
+/// pagamento), a pendencia da conta vira um aviso neutro na home e a reserva recusada com 409
+/// `payment-pending` mostra o mesmo aviso neutro.
 
 const _due = 21635;
 const _deposit = 5000;
+const _neutral = 'Há uma pendência na sua conta. Fale com o balcão da Volti.';
 
 Receipt _receipt(ReceiptPaymentStatus status) => Receipt((b) => b
   ..rentalId = 'r1'
@@ -49,28 +49,17 @@ Receipt _receipt(ReceiptPaymentStatus status) => Receipt((b) => b
     ..feesCents = 0
     ..totalCents = 26635).toBuilder());
 
-Payment _payment(String id, {int amount = 26635, int? outstanding}) => Payment((b) => b
-  ..id = id
-  ..customerId = 'c1'
-  ..kind = PaymentKind.rental
-  ..method = PaymentMethod.card
-  ..status = PaymentStatus.failed
-  ..amountCents = amount
-  ..refundedCents = 0
-  ..outstandingCents = outstanding
-  ..createdAt = DateTime.utc(2026, 10, 24)
-  ..updatedAt = DateTime.utc(2026, 10, 24));
-
 class _DebtBackend extends GalpaoBackend {
-  _DebtBackend({this.status = ReceiptPaymentStatus.pending, this.debts = const []});
+  _DebtBackend({this.status = ReceiptPaymentStatus.pending});
   ReceiptPaymentStatus status;
-  List<Payment> debts;
 
   @override
   Future<Receipt> receipt(String rentalId) async => _receipt(status);
+}
 
-  @override
-  Future<List<Payment>> openDebts() async => debts;
+SessionState _delinquentSession() {
+  final s = session();
+  return SessionState(signedIn: true, customer: s.customer!.rebuild((b) => b.delinquent = true), consents: s.consents);
 }
 
 void _screen(WidgetTester t, {double scale = 1, Size size = const Size(412, 915)}) {
@@ -93,14 +82,14 @@ Future<void> _summary(WidgetTester t, _DebtBackend b) async {
   await t.pump(const Duration(seconds: 2));
 }
 
-Future<GoRouter> _app(WidgetTester t, _DebtBackend b, {String initial = '/home', Object? extra}) async {
+Future<GoRouter> _app(WidgetTester t, _DebtBackend b, {String initial = '/home', Object? extra, bool delinquent = false}) async {
   final router = GoRouter(initialLocation: initial, initialExtra: extra, routes: appRoutes());
   addTearDown(router.dispose);
   await t.pumpWidget(testRouterApp(router, overrides: [
     backendProvider.overrideWithValue(b),
     pushServiceProvider.overrideWithValue(NoopPushService()),
     locationServiceProvider.overrideWithValue(FakeLocation()),
-    sessionProvider.overrideWith(() => FakeSession(session())),
+    sessionProvider.overrideWith(() => FakeSession(delinquent ? _delinquentSession() : session())),
     clockProvider.overrideWithValue(() => thu10),
   ]));
   await _settle(t);
@@ -108,49 +97,30 @@ Future<GoRouter> _app(WidgetTester t, _DebtBackend b, {String initial = '/home',
 }
 
 void main() {
-  group('recibo (R2-01)', () {
-    testWidgets('pendente: situacao, caucao usada, valor a acertar no galpao e PDF so depois do acerto', (t) async {
-      _screen(t, size: const Size(412, 2000));
-      final b = _DebtBackend();
-      await _summary(t, b);
-      expect(find.text('Moto travada. O valor restante é acertado no galpão.'), findsOneWidget);
-      expect(find.text('Moto travada. Caução liberada.'), findsNothing);
-      expect(find.widgetWithText(VoltiBadge, 'Pendente'), findsOneWidget);
-      expect(find.text('Caução usada'), findsOneWidget);
-      expect(find.text('R\$ 50,00'), findsOneWidget);
-      // O valor aparece uma vez, no aviso (sem a linha "A acertar" repetida).
-      expect(find.text('A acertar no galpão'), findsNothing);
-      expect(find.textContaining('216,35'), findsOneWidget);
-      expect(find.text('Valor a acertar no galpão: R\$ 216,35'), findsOneWidget);
-      expect(find.text('Acerte no balcão do galpão. O recibo fica disponível depois do acerto.'), findsOneWidget);
-      expect(find.byKey(const Key('receipt-pay-now')), findsNothing);
-      expect(find.text('A acertar no galpão · Recibo VLT-20261024-R1'), findsOneWidget);
-      // O PDF nao e prometido: avisa que sai depois do pagamento.
-      await t.tap(find.byKey(const Key('receipt-invoice')));
-      await t.pump();
-      expect(find.text('O recibo fica disponível depois do acerto no galpão.'), findsOneWidget);
-      await t.pump(const Duration(seconds: 4));
-      await t.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('processando: aviso sem botao de pagar', (t) async {
-      _screen(t, size: const Size(412, 2000));
-      await _summary(t, _DebtBackend(status: ReceiptPaymentStatus.processing));
-      expect(find.widgetWithText(VoltiBadge, 'Processando'), findsOneWidget);
-      expect(find.text('Moto travada. Pagamento em processamento.'), findsOneWidget);
-      expect(find.text('Estamos confirmando o pagamento. O recibo fica pronto em seguida.'), findsOneWidget);
-      expect(find.byKey(const Key('receipt-pay-now')), findsNothing);
-      await t.pumpWidget(const SizedBox());
-    });
+  group('resumo sem valores (R2-01)', () {
+    for (final status in [ReceiptPaymentStatus.pending, ReceiptPaymentStatus.processing, ReceiptPaymentStatus.paid]) {
+      testWidgets('${status.name}: so "Moto travada.", sem valor, caucao, situacao do pagamento nem PDF', (t) async {
+        _screen(t, size: const Size(412, 2000));
+        await _summary(t, _DebtBackend(status: status));
+        expect(find.text('Moto travada.'), findsOneWidget);
+        expect(find.textContaining('R\$'), findsNothing);
+        expect(find.textContaining('216,35'), findsNothing);
+        expect(find.textContaining('Caução'), findsNothing);
+        expect(find.textContaining('galpão'), findsNothing);
+        expect(find.textContaining('agamento'), findsNothing);
+        expect(find.byKey(const Key('receipt-status')), findsNothing);
+        expect(find.byKey(const Key('receipt-invoice')), findsNothing);
+        expect(find.byKey(const Key('receipt-counter-debt')), findsNothing);
+        expect(find.byKey(const Key('receipt-pay-now')), findsNothing);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
 
     for (final scale in [1.0, 2.0]) {
-      testWidgets('pendente a ${(scale * 100).round()}%: sem estouro e aviso do galpao alcancavel', (t) async {
+      testWidgets('pendente a ${(scale * 100).round()}%: sem estouro', (t) async {
         _screen(t, scale: scale);
         await _summary(t, _DebtBackend());
-        await t.scrollUntilVisible(find.byKey(const Key('receipt-counter-debt')), 200, scrollable: find.byType(Scrollable).first);
         await t.pump(const Duration(seconds: 1));
-        expect(t.takeException(), isNull);
-        await t.scrollUntilVisible(find.byKey(const Key('receipt-status')), -200, scrollable: find.byType(Scrollable).first);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox());
       });
@@ -158,39 +128,38 @@ void main() {
   });
 
   group('home e reserva (R2-01)', () {
-    final debt = _payment('pay-r1', outstanding: _due);
-
     for (final scale in [1.0, 2.0]) {
-      testWidgets('home a ${(scale * 100).round()}% mostra o valor a acertar no galpao, sem botao de pagar', (t) async {
+      testWidgets('home a ${(scale * 100).round()}% com pendencia: aviso neutro, sem valor nem botao de pagar', (t) async {
         _screen(t, scale: scale, size: scale == 2 ? const Size(360, 740) : const Size(412, 915));
-        await _app(t, _DebtBackend(debts: [debt]));
+        await _app(t, _DebtBackend(), delinquent: true);
         expect(t.takeException(), isNull);
-        expect(find.text('Valor a acertar no galpão: R\$ 216,35'), findsOneWidget);
-        expect(find.text('Acerte no balcão do galpão para pré-reservar de novo.'), findsOneWidget);
+        expect(find.byKey(const Key('home-account-pending')), findsOneWidget);
+        expect(find.text(_neutral), findsOneWidget);
+        expect(find.textContaining('R\$'), findsNothing);
         expect(find.byKey(const Key('home-pay-now')), findsNothing);
         await t.pumpWidget(const SizedBox());
       });
     }
 
-    testWidgets('sem divida a home nao mostra o aviso', (t) async {
+    testWidgets('sem pendencia a home nao mostra o aviso', (t) async {
       _screen(t);
       await _app(t, _DebtBackend());
-      expect(find.byKey(const Key('home-counter-debt')), findsNothing);
+      expect(find.byKey(const Key('home-account-pending')), findsNothing);
     });
 
-    testWidgets('pre-reserva com divida: 409 payment-pending → aviso do acerto no galpao e volta a home com a pendencia', (t) async {
+    testWidgets('pre-reserva recusada com 409 payment-pending: aviso neutro e volta a home', (t) async {
       _screen(t);
-      final b = _DebtBackend(debts: [debt])..createError = conflict('payment-pending');
+      final b = _DebtBackend()..createError = conflict('payment-pending');
       final router = await _app(t, b, initial: '/pickup', extra: selection());
       await t.ensureVisible(find.text('Pré-reservar').last);
       await t.pump();
       await t.tap(find.text('Pré-reservar').last);
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
-      expect(find.text('Há um valor a acertar no galpão. Acerte no balcão para pré-reservar de novo.'), findsOneWidget);
+      expect(find.text(_neutral), findsOneWidget);
+      expect(find.textContaining('R\$'), findsNothing);
       await _settle(t);
       expect(router.state.uri.path, '/home');
-      expect(find.byKey(const Key('home-counter-debt')), findsOneWidget);
     });
   });
 }

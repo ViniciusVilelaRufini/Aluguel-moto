@@ -12,7 +12,6 @@ import 'package:volti_api/volti_api.dart';
 import 'package:volti_cliente/core/backend.dart';
 import 'package:volti_cliente/features/account/account_common.dart';
 import 'package:volti_cliente/features/account/account_screen.dart';
-import 'package:volti_cliente/core/geo.dart';
 import 'package:volti_cliente/core/services.dart';
 import 'package:volti_cliente/core/session.dart';
 import 'package:volti_cliente/features/return_flow/return_screen.dart';
@@ -110,14 +109,14 @@ void main() {
 
   group('recibo', () {
     for (final line in [true, false]) {
-      testWidgets('seguro uma vez so (linha da API: $line)', (t) async {
+      testWidgets('resumo sem linhas de valor (linha do seguro na API: $line)', (t) async {
         tallScreen(t);
         await t.pumpWidget(testApp(const SummaryScreen(rentalId: 'r1'),
             overrides: [backendProvider.overrideWithValue(_ReceiptBackend(withInsuranceLine: line))]));
         await t.pump();
         await t.pump(const Duration(seconds: 2));
-        expect(find.text('Seguro básico'), findsOneWidget);
-        expect(find.text(money(200)), findsOneWidget);
+        expect(find.text('Corrida finalizada'), findsOneWidget);
+        expect(find.textContaining('R\$'), findsNothing);
         await t.pumpWidget(const SizedBox());
       });
     }
@@ -156,10 +155,10 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
 
-    testWidgets('dentro do ponto verde: texto positivo, sem o aviso de taxa', (t) async {
+    testWidgets('dentro do ponto verde: texto positivo, sem o aviso de fora da area', (t) async {
       await pumpReturn(t, [zoneAround(-23.56, -46.65)]);
-      expect(find.text('Parece que a moto está num ponto verde. Se estiver, dá para encerrar sem taxa.'), findsOneWidget);
-      expect(find.text('Fora dos pontos verdes não é possível encerrar sem taxa.'), findsNothing);
+      expect(find.text('Parece que a moto está num ponto verde. Se estiver, dá para encerrar aqui.'), findsOneWidget);
+      expect(find.text('Fora dos pontos verdes não é possível encerrar pelo app.'), findsNothing);
       await t.pumpWidget(const SizedBox());
     });
 

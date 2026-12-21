@@ -106,7 +106,7 @@ void main() {
       '/welcome': _fade,
       '/onboarding': _fade,
       '/account': _push,
-      '/account/wallet': _push,
+      '/account/history': _push,
       '/account/support/c1': _push,
       '/account/claim/rent1': _push,
     };

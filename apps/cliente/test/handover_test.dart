@@ -346,7 +346,7 @@ void main() {
       b
         ..handovers['h1'] = handoverFixture(status: HandoverStatus.accepted, rentalId: 'r1')
         ..rentalNow = sampleRental();
-      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'active', elapsedSeconds: 0, costCents: 0));
+      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'active'));
       hub.emit(const HandoverUpdated(handoverId: 'h1', status: 'accepted'));
       await settle(t);
       expect(where(router), '/ride');
@@ -617,7 +617,7 @@ void main() {
       await settle(t);
       await t.tap(find.text('Galpão'));
       await settle(t);
-      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'ended', elapsedSeconds: 600, costCents: 8900));
+      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'ended'));
       await settle(t);
       expect(where(router), '/summary/r1');
     });
@@ -706,7 +706,7 @@ void main() {
       await t.tap(find.text('Trocar bateria'));
       await settle(t);
       expect(find.byKey(const Key('swap-depot')), findsOneWidget);
-      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'force_ended', elapsedSeconds: 600, costCents: 8900));
+      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'force_ended'));
       await settle(t);
       expect(where(router), '/summary/r1');
       expect(find.byKey(const Key('swap-depot')), findsNothing);
@@ -720,7 +720,7 @@ void main() {
       await t.tap(find.text('Reportar problema'));
       await settle(t);
       expect(find.byType(Dialog), findsOneWidget);
-      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'force_ended', elapsedSeconds: 600, costCents: 8900));
+      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'force_ended'));
       await settle(t);
       expect(where(router), '/summary/r1');
       expect(find.byType(Dialog), findsNothing);
@@ -748,7 +748,7 @@ void main() {
       await settle(t);
       var navigations = 0;
       router.routerDelegate.addListener(() => navigations++);
-      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'ended', elapsedSeconds: 600, costCents: 8900));
+      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'ended'));
       await settle(t);
       expect(where(router), '/summary/r1');
       expect(navigations, 1);

@@ -8,9 +8,7 @@ import 'package:volti_cliente/core/services.dart';
 import 'package:volti_flutter/volti_flutter.dart';
 import 'package:volti_cliente/core/session.dart';
 import 'package:volti_cliente/features/account/account_screens.dart';
-import 'package:volti_cliente/core/geo.dart';
 import 'package:volti_cliente/features/home/home_screen.dart';
-import 'package:volti_cliente/features/plan/plan_common.dart';
 import 'package:volti_cliente/features/summary/summary_screen.dart';
 import 'package:volti_cliente/features/reservation/depot_reservation_screen.dart';
 import 'package:volti_cliente/features/ride/ride_screen.dart';
@@ -36,23 +34,6 @@ class RideBackend extends FakeBackend {
   Future<Vehicle> vehicleByCode(String code) async => sampleVehicle();
   @override
   Future<List<GeoZone>> zones() async => [];
-}
-
-class SubsBackend extends FakeBackend {
-  @override
-  Future<List<Subscription>> subscriptions() async => [
-        Subscription((b) => b
-          ..id = 's1'
-          ..planCode = SubscriptionPlanCode.weekly
-          ..status = SubscriptionStatus.active
-          ..priceCents = 9900
-          ..currentPeriodStart = DateTime.utc(2026, 10, 20)
-          ..currentPeriodEnd = DateTime.utc(2026, 10, 27)
-          ..cancelAtPeriodEnd = false
-          ..createdAt = DateTime.utc(2026, 10, 20)),
-      ];
-  @override
-  Future<List<PaymentCard>> cards() async => [];
 }
 
 class SlowHistory extends FakeBackend {
@@ -110,50 +91,23 @@ class ReceiptBackend extends FakeBackend {
 }
 
 void main() {
-  group('recibo', () {
-    testWidgets('total conta ate o valor depois do check', (t) async {
-      tallScreen(t);
-      await t.pumpWidget(testApp(const SummaryScreen(rentalId: 'r1'), overrides: [
-        backendProvider.overrideWithValue(ReceiptBackend()),
-      ]));
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 300));
-      expect(find.text(money(2075)), findsNothing, reason: 'ainda contando');
-      await t.pump(const Duration(seconds: 2));
-      expect(find.text(money(2075)), findsOneWidget);
-      await t.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('texto a 200% nao estoura', (t) async {
+  group('resumo da corrida', () {
+    testWidgets('texto a 200% nao estoura e nao mostra total nem valores', (t) async {
       phone(t, scale: 2);
       await t.pumpWidget(testApp(const SummaryScreen(rentalId: 'r1'), overrides: [
         backendProvider.overrideWithValue(ReceiptBackend()),
       ]));
       await t.pump();
       await t.pump(const Duration(seconds: 2));
-      await t.scrollUntilVisible(find.byKey(const Key('receipt-total')), 200, scrollable: find.byType(Scrollable).first);
-      await t.pump(const Duration(seconds: 2));
+      expect(find.byKey(const Key('receipt-total')), findsNothing);
+      expect(find.textContaining('R\$'), findsNothing);
       expect(t.takeException(), isNull);
-      await t.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('reduced motion: total final de imediato', (t) async {
-      phone(t);
-      await t.pumpWidget(MediaQuery(
-        data: const MediaQueryData(disableAnimations: true),
-        child: testApp(const SummaryScreen(rentalId: 'r1'), overrides: [backendProvider.overrideWithValue(ReceiptBackend())]),
-      ));
-      await t.pump();
-      await t.pump();
-      expect(find.text(money(2075)), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
   });
 
-  test('unidade do plano em pt-BR', () async {
+  test('plurais em pt-BR', () async {
     final l = await AppLocalizations.delegate.load(const Locale('pt', 'BR'));
-    expect(unitLabel(l, PlanUnit.minute), 'minuto');
-    expect(l.perUnit(unitLabel(l, PlanUnit.hour)), 'por hora');
     expect(l.starsLabel(1), '1 estrela');
     expect(l.unreadMessages(3), '3 mensagens novas');
   });
@@ -208,14 +162,6 @@ void main() {
   });
 
   group('conta', () {
-    testWidgets('plano so leitura: sem cancelar a renovacao, com o aviso do galpao', (t) async {
-      phone(t);
-      await t.pumpWidget(testApp(const SubscriptionsScreen(), overrides: [backendProvider.overrideWithValue(SubsBackend())]));
-      await t.pumpAndSettle();
-      expect(find.text('Cancelar renovação'), findsNothing);
-      expect(find.byKey(const Key('read-only-counter-notice')), findsOneWidget);
-    });
-
     testWidgets('historico: esqueleto no carregamento, estado vazio com acao, 200% sem estouro', (t) async {
       phone(t, scale: 2);
       final backend = SlowHistory();

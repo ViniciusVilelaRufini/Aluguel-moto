@@ -1,21 +1,6 @@
 import 'package:volti_api/volti_api.dart';
 
-import '../../core/geo.dart';
 import '../../core/session.dart';
-
-/// Promocao "1a corrida gratis". O contrato nao tem como o cliente saber se ela existe
-/// (cupons so para staff, nenhuma promocao de primeira corrida na API), entao fica desligada
-/// ate a proposta de contrato (`Me.promotions`, docs/decisoes.md) sair.
-///
-/// E um define de compilacao, e nao configuracao remota, de proposito: mostrar uma promocao
-/// que o backend nao aplica seria propaganda enganosa (CDC), entao ligar exige um build
-/// deliberado (demonstracao/homologacao com o cupom criado a mao), nunca uma troca silenciosa
-/// em producao. Quando a API expuser a elegibilidade, este define sai e o app passa a usar o
-/// campo do contrato. Liga com `--dart-define=FIRST_RIDE_PROMO=true`.
-const kFirstRidePromo = bool.fromEnvironment('FIRST_RIDE_PROMO');
-
-/// "R$ 0,79/min".
-String perMinuteLabel(int cents) => '${money(cents)}/min';
 
 /// Categoria da moto (`Vehicle.categoryLabel`); sem ela, a do modelo no catalogo
 /// (`GET /vehicle-models`). Sem nenhuma das duas, nada.
@@ -81,10 +66,6 @@ ReserveBlock reserveBlock({
   if (!selected) return ReserveBlock.noSelection;
   return ReserveBlock.none;
 }
-
-/// "1a gratis": promocao ativa e nenhum aluguel anterior (sem estatisticas, esconde).
-bool firstRideFree(Customer? c, {required bool promoActive}) =>
-    promoActive && c?.stats != null && c!.stats!.rentalsCount == 0;
 
 /// "Ana Lima" -> "AL"; "Ana Maria de Souza" -> "AS".
 String? initialsOf(String? name) {

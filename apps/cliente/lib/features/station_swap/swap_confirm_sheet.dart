@@ -8,7 +8,6 @@ import 'package:volti_flutter/volti_flutter.dart';
 import '../../core/backend.dart';
 import '../../core/battery.dart';
 import '../../core/clock.dart';
-import '../../core/geo.dart';
 import '../../core/errors.dart';
 import '../../core/services.dart';
 import '../../core/session.dart';
@@ -18,8 +17,8 @@ import 'swap_logic.dart';
 /// Acima disso a folha avisa "sua bateria esta em N%. Trocar mesmo assim?".
 const kSwapBatteryWarnPct = 80;
 
-/// Confirmacao da troca: `Trocar a bateria da <codigo> aqui?`, baterias
-/// disponiveis e, nos planos por minuto/hora, a taxa. "Abrir compartimento"
+/// Confirmacao da troca: `Trocar a bateria da <codigo> aqui?` e baterias
+/// disponiveis (sem taxa: o app nao mostra valores, 2026-12-21). "Abrir compartimento"
 /// cria a troca (`POST /swap-stations/{id}/swaps`) e fecha com ela.
 ///
 /// Idempotencia: uma `Idempotency-Key` por tentativa. Falha de rede repete com
@@ -27,17 +26,12 @@ const kSwapBatteryWarnPct = 80;
 /// outra vaga); recusa da API (erros nao ficam memorizados) gera chave e
 /// posicao novas na proxima tentativa.
 class SwapConfirmSheet extends ConsumerStatefulWidget {
-  const SwapConfirmSheet({super.key, required this.rental, required this.stationId, required this.stationCode, this.station, this.feeCents});
+  const SwapConfirmSheet({super.key, required this.rental, required this.stationId, required this.stationCode, this.station});
 
   final Rental rental;
   final String stationId;
   final String stationCode;
   final SwapStation? station;
-
-  /// Taxa por troca no plano do aluguel (`CurrentRental.batterySwapFeeCents`).
-  /// `> 0` mostra "Taxa R$ X"; `0` = sem taxa; `null` (API antiga, campo
-  /// ausente) cai na linha generica nos planos por minuto/hora.
-  final int? feeCents;
 
   static Future<StationSwap?> show(
     BuildContext context, {
@@ -45,13 +39,12 @@ class SwapConfirmSheet extends ConsumerStatefulWidget {
     required String stationId,
     required String stationCode,
     SwapStation? station,
-    int? feeCents,
   }) => VoltiBottomSheet.show<StationSwap>(
     context,
     // Sem arrastar para fechar: durante o POST a folha nao pode sumir (o
     // voltar e o toque fora respeitam o PopScope enquanto ocupada).
     enableDrag: false,
-    builder: (_) => SwapConfirmSheet(rental: rental, stationId: stationId, stationCode: stationCode, station: station, feeCents: feeCents),
+    builder: (_) => SwapConfirmSheet(rental: rental, stationId: stationId, stationCode: stationCode, station: station),
   );
 
   @override
@@ -162,10 +155,6 @@ class _SwapConfirmSheetState extends ConsumerState<SwapConfirmSheet> {
     final l = context.l;
     final scheme = Theme.of(context).colorScheme;
     final station = widget.station;
-    final feeCents = widget.feeCents;
-    final String? feeText = feeCents != null
-        ? (feeCents > 0 ? l.swapConfirmFeeAmount(money(feeCents)) : null)
-        : (swapFeeApplies(widget.rental.planCode) ? l.swapConfirmFeeLine : null);
     // Durante o POST: voltar e toque fora nao fecham (a troca pode estar sendo criada).
     return PopScope(
       canPop: !_busy,
@@ -185,7 +174,6 @@ class _SwapConfirmSheetState extends ConsumerState<SwapConfirmSheet> {
             const SizedBox(height: VoltiSpacing.s16),
             if (station != null)
               _Line(key: const Key('swap-confirm-available'), icon: LucideIcons.batteryCharging, text: l.swapConfirmAvailable(station.availableBatteries)),
-            if (feeText != null) _Line(key: const Key('swap-confirm-fee'), icon: LucideIcons.receipt, text: feeText),
             _Line(icon: LucideIcons.info, text: l.swapConfirmSteps),
             if (_battery != null && _battery! >= kSwapBatteryWarnPct)
               _Line(key: const Key('swap-confirm-full'), icon: LucideIcons.batteryFull, text: l.swapConfirmBatteryHigh(_battery!)),

@@ -24,10 +24,7 @@ class FakeBackend implements Backend {
   /// Padrao dos testes: o aluguel de [currentRental] e [currentStationSwap].
   @override
   Future<CurrentRentalState> currentRentalState() async =>
-      (rental: await currentRental(), stationSwap: currentStationSwap, batterySwapFeeCents: batterySwapFeeCents);
-
-  /// `CurrentRental.batterySwapFeeCents` devolvido por [currentRentalState].
-  int? batterySwapFeeCents;
+      (rental: await currentRental(), stationSwap: currentStationSwap);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

@@ -117,26 +117,7 @@ int walkingMinutes(int meters) => math.max(1, (meters / 80).round());
 String walkingDistanceLabel(int meters) =>
     meters >= 1000 ? '${(meters / 1000).toStringAsFixed(1).replaceAll('.', ',')} km' : '$meters m';
 
-/// "R$ 12,90" a partir de centavos.
-String money(int cents) {
-  final neg = cents < 0;
-  final abs = cents.abs();
-  final reais = abs ~/ 100;
-  final c = (abs % 100).toString().padLeft(2, '0');
-  final s = reais.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
-  return '${neg ? '-' : ''}R\$ $s,$c';
-}
-
-/// "12 min 14 s", "25 min", "42 s", "1 h 02 min" (recibo; CONTENT: numeros BR).
-String durationLabel(int seconds) {
-  final h = seconds ~/ 3600;
-  final m = (seconds % 3600) ~/ 60;
-  final s = seconds % 60;
-  if (h > 0) return '$h h ${m.toString().padLeft(2, '0')} min';
-  if (m > 0) return s > 0 ? '$m min $s s' : '$m min';
-  return '$s s';
-}
-
+/// "2:41" / "1:02:03" (contagem do prazo da troca na estacao).
 String clock(int seconds) {
   final h = seconds ~/ 3600;
   final m = ((seconds % 3600) ~/ 60).toString().padLeft(2, '0');

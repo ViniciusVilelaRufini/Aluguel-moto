@@ -348,15 +348,6 @@ class _SwapProgressScreenState extends ConsumerState<SwapProgressScreen> {
               ),
             ),
           ],
-          if (swap.feeCents > 0 && !ended) ...[
-            const SizedBox(height: VoltiSpacing.s16),
-            Text(
-              l.swapFeeNote(money(swap.feeCents)),
-              key: const Key('swap-fee'),
-              textAlign: TextAlign.center,
-              style: VoltiTypography.caption.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ],
           if (ended && swapLateReturnAccepted(swap)) ...[
             const SizedBox(height: VoltiSpacing.s16),
             KeyedSubtree(

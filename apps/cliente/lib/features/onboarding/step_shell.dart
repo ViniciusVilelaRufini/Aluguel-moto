@@ -4,8 +4,8 @@ import 'package:volti_flutter/volti_flutter.dart';
 
 import '../../core/widgets.dart';
 
-/// Total de passos do cadastro no design: codigo, dados, identidade e pagamento no galpao.
-const onboardingTotalSteps = 4;
+/// Total de passos do cadastro: codigo, dados e identidade (sem passo de pagamento, 2026-12-21).
+const onboardingTotalSteps = 3;
 
 /// Deslocamento horizontal do conteudo na troca de passo (eixo X compartilhado).
 const onboardingStepShift = 30.0;

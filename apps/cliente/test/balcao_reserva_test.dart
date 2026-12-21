@@ -81,17 +81,6 @@ class _BalcaoBackend extends GalpaoBackend {
   Rental? rentalNow;
   final createErrors = <Object>[];
   final testHandoverCalls = <String>[];
-  /// Quantas leituras de `coverages` falham antes de responder.
-  int coveragesFailures = 0;
-
-  @override
-  Future<List<InsuranceCoverageOption>> coverages() async {
-    if (coveragesFailures > 0) {
-      coveragesFailures--;
-      throw AppFailure(kind: FailureKind.network);
-    }
-    return super.coverages();
-  }
 
   @override
   Future<Reservation> createDepotReservation(ReservationCreate request, {String? idempotencyKey}) async {
@@ -218,19 +207,11 @@ void main() {
       expect(find.text('Volti Urbana · VLT-001'), findsOneWidget);
       expect(t.widget<Text>(find.byKey(const Key('pickup-depot'))).data, 'Galpão Volti · Pinheiros');
       expect(t.widget<Text>(find.byKey(const Key('pickup-when'))).data, 'Retire até 12:00');
-      expect(find.text('Leve documento com foto. O contrato e o pagamento são feitos no galpão.'), findsOneWidget);
-      // Precos de referencia: diario, semanal, mensal e o seguro basico (sem minuto/hora).
-      expect(find.text('Preços de referência; o plano é escolhido no galpão'), findsOneWidget);
-      expect(find.text('Diário'), findsOneWidget);
-      expect(find.text('R\$ 89,00/dia'), findsOneWidget);
-      expect(find.text('Semanal'), findsOneWidget);
-      expect(find.text('R\$ 349,00/semana'), findsOneWidget);
-      expect(find.text('Mensal'), findsOneWidget);
-      expect(find.text('R\$ 999,00/mês'), findsOneWidget);
-      expect(find.text('Por minuto'), findsNothing);
-      expect(find.text('Por hora'), findsNothing);
-      expect(find.text('Seguro Básico'), findsOneWidget);
-      // Nada se paga no app.
+      expect(find.text('Leve documento com foto. O contrato é feito no galpão.'), findsOneWidget);
+      // App sem valores (2026-12-21): sem precos de referencia nem nada de pagamento.
+      expect(find.byKey(const Key('pickup-reference-prices')), findsNothing);
+      expect(find.textContaining('R\$'), findsNothing);
+      expect(find.textContaining('Preços'), findsNothing);
       for (final k in ['pickup-card', 'pickup-pix', 'pickup-test-pay', 'pickup-coupon', 'pickup-deposit']) {
         expect(find.byKey(Key(k)), findsNothing, reason: k);
       }
@@ -346,22 +327,6 @@ void main() {
       expect(_where(router), '/pickup');
     });
 
-    testWidgets('falha ao carregar os seguros mostra o erro com Tentar de novo e recarrega', (t) async {
-      _phone(t);
-      final b = _BalcaoBackend()..coveragesFailures = 1;
-      await _pump(t, b, extra: _selection());
-      await t.scrollUntilVisible(find.byKey(const Key('pickup-reference-prices')), 200, scrollable: find.byType(Scrollable).first);
-      final box = find.byKey(const Key('pickup-reference-prices'));
-      expect(find.descendant(of: box, matching: find.text('Tentar de novo')), findsOneWidget);
-      expect(find.byKey(const Key('pickup-price-insurance')), findsNothing);
-      await t.ensureVisible(find.descendant(of: box, matching: find.text('Tentar de novo')));
-      await t.pump();
-      await t.tap(find.descendant(of: box, matching: find.text('Tentar de novo')));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('pickup-price-insurance')), findsOneWidget);
-      expect(find.descendant(of: box, matching: find.text('Tentar de novo')), findsNothing);
-
-    });
     testWidgets('escolher moto vai direto para a pré-reserva', (t) async {
       _phone(t);
       final router = await _pump(t, _BalcaoBackend(), initial: '/pick');
@@ -401,7 +366,7 @@ void main() {
   });
 
   group('pré-reserva confirmada', () {
-    testWidgets('QR, endereço, como chegar, prazo e "Cancelar (grátis)"; sem caução nem plano', (t) async {
+    testWidgets('QR, endereço, como chegar, prazo e "Cancelar pré-reserva"; sem caução nem plano', (t) async {
       _phone(t);
       final b = _BalcaoBackend()..current = _reservation();
       final router = await _pump(t, b, initial: '/reservation/res1');
@@ -412,8 +377,8 @@ void main() {
       expect(find.text('Retire até 12:00'), findsOneWidget);
       expect(find.textContaining('aução'), findsNothing);
       expect(find.textContaining('Pix'), findsNothing);
-      await _tapText(t, 'Cancelar (grátis)');
-      expect(find.text('O cancelamento é grátis.'), findsOneWidget);
+      await _tapText(t, 'Cancelar pré-reserva');
+      expect(find.text('A moto volta a ficar disponível para outros clientes.'), findsOneWidget);
       await t.tap(find.byKey(const Key('reservation-cancel-confirm')));
       await _settle(t);
       expect(b.cancels, 1);
@@ -449,7 +414,7 @@ void main() {
       b
         ..current = null
         ..rentalNow = sampleRental();
-      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'active', elapsedSeconds: 0, costCents: 0));
+      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'active'));
       await _settle(t);
       expect(find.text('Corrida em andamento'), findsOneWidget);
       expect(find.text('Pré-reserva confirmada'), findsNothing);
@@ -487,7 +452,7 @@ void main() {
       expect(find.byKey(const Key('handover-accept')), findsNothing);
       expect(find.byKey(const Key('handover-report')), findsNothing);
       expect(find.text('Apontar problema'), findsNothing);
-      expect(find.text('O atendente inicia o aluguel depois do contrato e do pagamento no balcão. A corrida abre aqui sozinha.'), findsOneWidget);
+      expect(find.text('O atendente inicia o aluguel depois do contrato no balcão. A corrida abre aqui sozinha.'), findsOneWidget);
 
       // Evento de outra entrega: nada muda.
       hub.emit(const HandoverUpdated(handoverId: 'h9', status: 'accepted'));
@@ -517,7 +482,7 @@ void main() {
         ..rentalNow = sampleRental()
         ..current = null;
       hub.emit(const HandoverUpdated(handoverId: 'h1', status: 'accepted'));
-      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'active', elapsedSeconds: 0, costCents: 0));
+      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'active'));
       await _settle(t);
       expect(_where(router), '/ride');
       expect(router.canPop(), isFalse);
@@ -530,7 +495,7 @@ void main() {
       final b = _BalcaoBackend();
       final router = await _pump(t, b, initial: '/handover/h1', hub: hub);
       b.rentalNow = sampleRental();
-      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'active', elapsedSeconds: 0, costCents: 0));
+      hub.emit(const RentalUpdated(rentalId: 'r1', status: 'active'));
       await _settle(t);
       expect(_where(router), '/ride');
     });

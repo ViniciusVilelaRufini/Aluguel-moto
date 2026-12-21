@@ -78,12 +78,5 @@ void main() {
 
 class _AccountBackend extends FakeBackend {
   @override
-  Future<Wallet> wallet() async => Wallet((b) => b
-    ..balanceCents = 0
-    ..minutesBalance = 0
-    ..updatedAt = DateTime.utc(2026));
-  @override
-  Future<List<Subscription>> subscriptions() async => [];
-  @override
   Future<List<Rental>> rentals() async => [];
 }

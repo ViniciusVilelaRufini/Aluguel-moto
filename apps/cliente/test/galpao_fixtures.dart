@@ -192,47 +192,6 @@ class GalpaoBackend extends FakeBackend {
         plan(PlanCode.monthly, 'Mensal', PlanUnit.month, 99900, recurring: true),
       ];
   @override
-  Future<List<InsuranceCoverageOption>> coverages() async => [
-        coverage(InsuranceCoverage.basic, 'Básico', 0, ['Danos a terceiros']),
-        coverage(InsuranceCoverage.full, 'Completo', 1500, ['Danos a terceiros', 'Roubo e furto']),
-      ];
-  @override
-  Future<Quote> quote(PlanCode plan, InsuranceCoverage coverage, {String? coupon, String? vehicleId}) async {
-    quoteVehicleIds.add(vehicleId);
-    // Plano por minuto: a API cota com o preco do modelo da moto.
-    final perMinute = vehiclesByDepot.values.expand((l) => l).where((v) => v.id == vehicleId).map((v) => v.pricePerMinuteCents).firstOrNull ?? 79;
-    return Quote((b) => b
-    ..planCode = plan
-    ..breakdown.lines = ListBuilder<PriceLine>([
-      if (plan == PlanCode.minute)
-        PriceLine((l) => l
-          ..code = 'time'
-          ..description = 'Tempo de uso (por minuto)'
-          ..amountCents = perMinute),
-    ])
-    ..coverage = coverage
-    ..depositCents = 20000
-    ..couponApplied = false
-    ..breakdown.totalCents = 8900 + (coverage == InsuranceCoverage.full ? 1500 : 0)
-    ..breakdown.subtotalCents = 8900
-    ..breakdown.insuranceCents = coverage == InsuranceCoverage.full ? 1500 : 0
-    ..breakdown.feesCents = 0
-    ..breakdown.discountCents = 0);
-  }
-  @override
-  Future<List<PaymentCard>> cards() async => withCard
-      ? [
-          PaymentCard((b) => b
-            ..id = 'card1'
-            ..brand = 'visa'
-            ..last4 = '4242'
-            ..expMonth = 12
-            ..expYear = 2030
-            ..isDefault = true
-            ..createdAt = DateTime.utc(2026)),
-        ]
-      : const [];
-  @override
   Future<Reservation> createDepotReservation(ReservationCreate request, {String? idempotencyKey}) async {
     sent = request;
     creates++;

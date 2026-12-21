@@ -17,30 +17,6 @@ final userLocationProvider = FutureProvider<LatLng?>((ref) async {
   return ref.watch(locationServiceProvider).currentPosition();
 });
 
-/// Preco por minuto do plano avulso (`PricingPlan` `minute`), em centavos. `null` se o
-/// plano nao estiver ativo ou a consulta falhar (a tela so esconde o preco).
-final minutePriceProvider = FutureProvider.autoDispose<int?>((ref) async {
-  try {
-    final plans = await ref.watch(backendProvider).plans();
-    for (final p in plans) {
-      if (p.code == PlanCode.minute && p.active) return p.unitPriceCents;
-    }
-  } catch (_) {}
-  return null;
-});
-
-/// Taxa de desbloqueio do plano avulso (`PricingPlan` `minute`), em centavos, para
-/// os detalhes da moto. `null` se indisponivel.
-final minuteUnlockFeeProvider = FutureProvider.autoDispose<int?>((ref) async {
-  try {
-    final plans = await ref.watch(backendProvider).plans();
-    for (final p in plans) {
-      if (p.code == PlanCode.minute && p.active) return p.unlockFeeCents;
-    }
-  } catch (_) {}
-  return null;
-});
-
 /// Ha mensagem do suporte nao lida (bolinha do sino). Falha = sem bolinha.
 final supportUnreadProvider = FutureProvider.autoDispose<bool>((ref) async {
   try {
@@ -60,22 +36,6 @@ final currentReservationProvider = FutureProvider.autoDispose<Reservation?>((ref
 final currentRentalStateProvider = FutureProvider.autoDispose<CurrentRentalState>((ref) => ref.watch(backendProvider).currentRentalState());
 
 final currentRentalProvider = FutureProvider.autoDispose<Rental?>((ref) async => (await ref.watch(currentRentalStateProvider.future)).rental);
-
-/// Cupom digitado no cartao da moto ("Cupom promocional"); o plano ja comeca
-/// com ele aplicado na cotacao. Vazio = sem cupom.
-final pendingCouponProvider = NotifierProvider<PendingCouponNotifier, String>(PendingCouponNotifier.new);
-
-class PendingCouponNotifier extends Notifier<String> {
-  /// Some ao sair da conta (ou trocar de conta): o cupom e de quem digitou.
-  @override
-  String build() {
-    ref.watch(sessionProvider.select((s) => s.value?.signedIn == true ? s.value?.customer?.id ?? '' : null));
-    return '';
-  }
-
-  void clear() => state = '';
-  void set(String code) => state = code.trim().toUpperCase();
-}
 
 /// Reserva que o app acabou de criar (`POST /reservations`): a resposta traz o
 /// `pickupCode` do QR. A tela da reserva usa enquanto o GET carrega ou quando

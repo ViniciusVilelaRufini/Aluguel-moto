@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -19,31 +18,6 @@ PresignedUpload _target(String key) => PresignedUpload((b) => b
   ..method = PresignedUploadMethodEnum.PUT
   ..expiresAt = DateTime.utc(2026, 10, 21, 12));
 
-Wallet _wallet({int cents = 3850, int minutes = 120}) => Wallet((b) => b
-  ..balanceCents = cents
-  ..minutesBalance = minutes
-  ..updatedAt = DateTime.utc(2026, 10, 21));
-
-Subscription _sub({bool ending = false}) => Subscription((b) => b
-  ..id = 's1'
-  ..planCode = SubscriptionPlanCode.weekly
-  ..status = SubscriptionStatus.active
-  ..cardId = 'card1'
-  ..priceCents = 24900
-  ..currentPeriodStart = DateTime.utc(2026, 10, 21, 12)
-  ..currentPeriodEnd = DateTime.utc(2026, 10, 28, 12)
-  ..cancelAtPeriodEnd = ending
-  ..createdAt = DateTime.utc(2026, 10, 21));
-
-PaymentCard _card() => PaymentCard((b) => b
-  ..id = 'card1'
-  ..brand = 'visa'
-  ..last4 = '4821'
-  ..expMonth = 12
-  ..expYear = 2030
-  ..isDefault = true
-  ..createdAt = DateTime.utc(2026));
-
 /// Backend unico para a conta: grava o que as telas chamam.
 class AccountBackend extends FakeBackend {
   // sinistro
@@ -51,8 +25,6 @@ class AccountBackend extends FakeBackend {
   int uploadsRequested = 0;
   bool failNextUpload = false;
   final uploadedBytes = <Uint8List>[];
-  // plano
-  List<Subscription> subs = [];
   // contato
   final profileUpdates = <(String?, String?)>[];
 
@@ -85,26 +57,6 @@ class AccountBackend extends FakeBackend {
       ..createdAt = DateTime.utc(2026, 10, 21)
       ..updatedAt = DateTime.utc(2026, 10, 21));
   }
-
-  @override
-  Future<Wallet> wallet() async => _wallet();
-
-  @override
-  Future<List<WalletEntry>> walletLedger() async => [
-        WalletEntry((b) => b
-          ..id = 'e1'
-          ..type = WalletEntryType.topUp
-          ..amountCents = 5000
-          ..balanceAfterCents = 5000
-          ..description = 'Recarga Pix'
-          ..createdAt = DateTime.utc(2026, 10, 20, 15)),
-      ];
-
-  @override
-  Future<List<Subscription>> subscriptions() async => subs;
-
-  @override
-  Future<List<PaymentCard>> cards() async => [_card()];
 
   @override
   Future<List<Rental>> rentals() async => [sampleRental(status: RentalStatus.ended)];
@@ -224,45 +176,6 @@ void main() {
     });
   });
 
-  group('F1/A4 carteira (so leitura no balcao)', () {
-    testWidgets('saldo e extrato, sem recarga nem pacotes, com o aviso do galpao', (t) async {
-      tallScreen(t);
-      await t.pumpWidget(testApp(const WalletScreen(), overrides: [backendProvider.overrideWithValue(AccountBackend())]));
-      await t.pumpAndSettle();
-      expect(find.text('R\$ 38,50'), findsOneWidget);
-      expect(find.text('Extrato'), findsOneWidget);
-      expect(find.text('Recarga Pix'), findsOneWidget);
-      expect(find.text('Recarregar carteira'), findsNothing);
-      expect(find.text('Pacote 60 minutos'), findsNothing);
-      expect(find.text('Fale com o galpão para usar ou cancelar'), findsOneWidget);
-    });
-  });
-
-  group('F3/A6 plano (so leitura no balcao)', () {
-    testWidgets('com plano: validade, sem cobranca nem cartao nem cancelar a renovacao', (t) async {
-      tallScreen(t);
-      final backend = AccountBackend()..subs = [_sub()];
-      await t.pumpWidget(testApp(const SubscriptionsScreen(), overrides: [backendProvider.overrideWithValue(backend)]));
-      await t.pumpAndSettle();
-      expect(find.text('Plano semanal'), findsOneWidget);
-      expect(find.text('Ativo'), findsOneWidget);
-      expect(find.text('Válido até 28/10'), findsOneWidget);
-      expect(find.textContaining('Próxima cobrança'), findsNothing);
-      expect(find.textContaining('Cartão'), findsNothing);
-      expect(find.text('Cancelar renovação'), findsNothing);
-      expect(find.text('Fale com o galpão para usar ou cancelar'), findsOneWidget);
-    });
-
-    testWidgets('renovacao ja cancelada mostra ate quando vale', (t) async {
-      tallScreen(t);
-      final backend = AccountBackend()..subs = [_sub(ending: true)];
-      await t.pumpWidget(testApp(const SubscriptionsScreen(), overrides: [backendProvider.overrideWithValue(backend)]));
-      await t.pumpAndSettle();
-      expect(find.text('Termina em 28/10'), findsOneWidget);
-      expect(find.text('A renovação foi cancelada. O plano vale até 28/10.'), findsOneWidget);
-    });
-  });
-
   group('C11 contato de emergencia', () {
     testWidgets('valida o celular, grava em E.164 e recarrega a sessao', (t) async {
       tallScreen(t);
@@ -327,9 +240,9 @@ void main() {
   });
 
   group('A1-A15 conta', () {
-    testWidgets('perfil com selos e grupos do design; carteira e plano so leitura, sem cartoes', (t) async {
+    testWidgets('perfil com selos e grupos do design; sem carteira, plano, cartoes nem contestacao', (t) async {
       tallScreen(t);
-      final backend = AccountBackend()..subs = [_sub()];
+      final backend = AccountBackend();
       await t.pumpWidget(testApp(const AccountScreen(), overrides: [
         backendProvider.overrideWithValue(backend),
         sessionProvider.overrideWith(() => FakeSession(session())),
@@ -339,21 +252,19 @@ void main() {
       expect(find.text('AL'), findsOneWidget);
       expect(find.text('Verificada'), findsOneWidget);
       expect(find.text('18+'), findsOneWidget);
-      // Balcao: sem creditos em destaque nem recarga; carteira (com saldo) e plano so leitura.
+      // App sem valores (2026-12-21): nada de carteira, plano, cartoes ou contestacao de cobranca.
       expect(find.byType(StatTile), findsNothing);
-      expect(find.text('Recarregar carteira'), findsNothing);
-      expect(find.text('Carteira'), findsOneWidget);
-      expect(find.text('R\$ 38,50'), findsOneWidget);
-      expect(find.text('120 min'), findsOneWidget);
+      expect(find.text('Carteira'), findsNothing);
+      expect(find.textContaining('R\$'), findsNothing);
       expect(find.text('Cartões'), findsNothing);
-      for (final g in ['PLANO', 'VIAGENS', 'AJUDA', 'PRIVACIDADE (LGPD)']) {
+      expect(find.text('PLANO'), findsNothing);
+      for (final g in ['VIAGENS', 'AJUDA', 'PRIVACIDADE (LGPD)']) {
         expect(find.text(g), findsOneWidget, reason: g);
       }
-      expect(find.text('Plano semanal'), findsOneWidget);
-      expect(find.text('Válido até 28/10'), findsOneWidget);
-      expect(find.text('Histórico e recibos'), findsOneWidget);
+      expect(find.text('Histórico de corridas'), findsOneWidget);
       expect(find.text('1'), findsOneWidget); // contagem do historico
-      expect(find.text('Contestar cobrança / sinistro'), findsOneWidget);
+      expect(find.text('Sinistros'), findsOneWidget);
+      expect(find.textContaining('Contestar'), findsNothing);
       expect(find.text('Chat com o suporte'), findsOneWidget);
       expect(find.text('Central de ajuda'), findsOneWidget);
       expect(find.text('Regras de trânsito para autopropelidos'), findsOneWidget);
@@ -389,21 +300,6 @@ void main() {
       expect(find.text('Velocidade máxima'), findsOneWidget);
     });
 
-    testWidgets('contestacao limita o motivo a 200 caracteres', (t) async {
-      final completer = Completer<void>();
-      await t.pumpWidget(testApp(Builder(
-        builder: (context) => Center(
-          child: TextButton(
-            onPressed: () => DisputeSheet.show(context, 'r1').then((_) => completer.complete()),
-            child: const Text('abrir'),
-          ),
-        ),
-      ), overrides: [backendProvider.overrideWithValue(AccountBackend())]));
-      await t.tap(find.text('abrir'));
-      await t.pumpAndSettle();
-      final field = t.widget<TextField>(find.byKey(const Key('dispute-reason')));
-      expect(field.maxLength, 200);
-    });
   });
 
 }

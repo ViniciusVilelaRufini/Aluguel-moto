@@ -22,7 +22,7 @@ import '../pickup/depot_labels.dart';
 /// Pre-reserva confirmada (pre-reserva/balcao, 2026-11-04): QR do `pickupCode`
 /// para o atendente ler no galpao, moto, horario ou prazo, endereco com "Como
 /// chegar" (o app de mapas so abre quando o cliente toca) e **Cancelar (grátis)**.
-/// Sem caucao, plano nem Pix: tudo e acertado no balcao. Com a entrega aberta
+/// Sem valores: plano, seguro e contrato sao feitos no balcao. Com a entrega aberta
 /// (`handover`) a API recusa o cancelamento: o botao some e o aviso diz que a moto
 /// esta sendo preparada, com **Acompanhar a vistoria**. O [HandoverWatcher] abre
 /// "Sua moto está sendo preparada" quando o operador cria a entrega (`handover.pending`).

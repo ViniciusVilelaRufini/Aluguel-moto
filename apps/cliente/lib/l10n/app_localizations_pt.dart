@@ -43,10 +43,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get accountTitle => 'Minha conta';
 
   @override
-  String get accumulatedCost => 'Custo acumulado';
-
-  @override
-  String get addCard => 'Adicionar cartão';
+  String get accountPendingNotice =>
+      'Há uma pendência na sua conta. Fale com o balcão da Volti.';
 
   @override
   String get adultOnly => 'É preciso ter 18 anos ou mais';
@@ -135,15 +133,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get continueWithEmail => 'Entrar com e-mail';
 
   @override
-  String get coupon => 'Cupom';
-
-  @override
-  String get couponApplied => 'Cupom aplicado';
-
-  @override
-  String get couponHint => 'Código do cupom';
-
-  @override
   String get coverage => 'Seguro';
 
   @override
@@ -163,13 +152,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get deleteAccountText =>
-      'Seus dados pessoais serão apagados. Aluguéis e pagamentos podem ser mantidos pelo prazo legal.';
+      'Seus dados pessoais serão apagados. O histórico de aluguéis pode ser mantido pelo prazo legal.';
 
   @override
   String get deleteAccountTitle => 'Excluir conta?';
-
-  @override
-  String get deposit => 'Caução';
 
   @override
   String get pickupWhenLine => 'Retirada';
@@ -178,22 +164,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String pickupWhenValue(String weekday, String date, String time) {
     return '$weekday $date às $time';
   }
-
-  @override
-  String get depositHint =>
-      'A caução cobre o valor da corrida; o que sobrar volta para você.';
-
-  @override
-  String get disputeCharge => 'Contestar cobrança';
-
-  @override
-  String get disputeHint => 'Explique o motivo da contestação';
-
-  @override
-  String get disputeSent => 'Contestação enviada';
-
-  @override
-  String get disputeTitle => 'Contestar cobrança';
 
   @override
   String get documentPhoto => 'Foto do documento (RG ou CNH)';
@@ -214,14 +184,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get documentPhotoHint => 'Frente, sem reflexo';
 
   @override
-  String get duration => 'Duração';
-
-  @override
   String get email => 'E-mail';
 
   @override
-  String get endRideText =>
-      'A moto será travada. Você paga só pelos minutos usados.';
+  String get endRideText => 'A moto será travada e a corrida, encerrada.';
 
   @override
   String get endRideTitle => 'Encerrar corrida?';
@@ -234,78 +200,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Sem conexão com a internet. Confira sua rede e tente de novo.';
 
   @override
-  String get cardFormTitle => 'Novo cartão';
-
-  @override
-  String get cardFormHint =>
-      'Os dados vão direto ao Mercado Pago. A Volti guarda só um código do cartão.';
-
-  @override
-  String get cardNumber => 'Número do cartão';
-
-  @override
-  String get cardHolder => 'Nome no cartão';
-
-  @override
-  String get cardExpiry => 'Validade (MM/AA)';
-
-  @override
-  String get cardExpiryHint => 'MM/AA';
-
-  @override
-  String get cardCvv => 'CVV';
-
-  @override
-  String get cardHolderCpf => 'CPF do titular';
-
-  @override
-  String get cardSave => 'Salvar cartão';
-
-  @override
-  String get cardNumberInvalid =>
-      'Número de cartão inválido. Confira os dígitos.';
-
-  @override
-  String get cardExpiryInvalid => 'Data inválida';
-
-  @override
-  String get cardErrorInvalidCard => 'Cartão inválido. Confira o número.';
-
-  @override
-  String get cardErrorInvalidCvv =>
-      'CVV inválido. Confira o código de segurança.';
-
-  @override
-  String get cardErrorInvalidExpiry =>
-      'Validade inválida. Confira o mês e o ano.';
-
-  @override
-  String get cardErrorInvalidHolder =>
-      'Nome do titular inválido. Use o nome como está no cartão.';
-
-  @override
-  String get cardErrorInvalidDocument => 'CPF do titular inválido.';
-
-  @override
-  String get cardErrorTimeout =>
-      'O Mercado Pago demorou para responder. Tente de novo.';
-
-  @override
-  String get cardErrorUnavailable =>
-      'O Mercado Pago está indisponível agora. Tente em instantes.';
-
-  @override
-  String get cardErrorGeneric =>
-      'Não foi possível validar o cartão. Tente de novo.';
-
-  @override
   String get errorUnauthorized => 'Sua sessão expirou. Entre de novo.';
 
   @override
   String get exportData => 'Exportar meus dados';
-
-  @override
-  String get fees => 'Taxas';
 
   @override
   String get fullName => 'Nome completo';
@@ -366,9 +264,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get imFine => 'Estou bem';
-
-  @override
-  String get included => 'Incluído';
 
   @override
   String get insurance => 'Seguro';
@@ -446,9 +341,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get message => 'Mensagem';
 
   @override
-  String get myPlan => 'Meu plano';
-
-  @override
   String get needHelp => 'Preciso de ajuda';
 
   @override
@@ -467,16 +359,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pausedBadge => 'Pausada';
 
   @override
-  String get payAndUnlock => 'Confirmar e destravar';
-
-  @override
-  String get planMonthly => 'Plano mensal';
-
-  @override
   String get planTitle => 'Escolha seu plano';
-
-  @override
-  String get planWeekly => 'Plano semanal';
 
   @override
   String get privacy => 'Privacidade e dados';
@@ -511,7 +394,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get receiptAfterRideEnds =>
-      'O recibo fica disponível quando a corrida terminar.';
+      'O resumo fica disponível quando a corrida terminar.';
 
   @override
   String get reportProblem => 'Reportar problema';
@@ -587,7 +470,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get summary => 'Resumo';
 
   @override
-  String get summaryTitle => 'Recibo';
+  String get summaryTitle => 'Resumo da corrida';
 
   @override
   String get support => 'Suporte';
@@ -597,9 +480,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get thanksRating => 'Obrigado pela avaliação';
-
-  @override
-  String get total => 'Total';
 
   @override
   String get trackingNotificationText =>
@@ -615,7 +495,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get verificationTitle => 'Verificação de identidade';
 
   @override
-  String get viewReceipt => 'Ver recibo';
+  String get viewReceipt => 'Ver resumo';
 
   @override
   String get waitingLock => 'Aguardando a moto travar';
@@ -623,12 +503,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get waitingLockText =>
       'Deixe a moto parada, em lugar aberto. O GPS da moto confirma a parada antes de travar.';
-
-  @override
-  String get wallet => 'Carteira';
-
-  @override
-  String get walletBalanceTitle => 'Saldo';
 
   @override
   String get welcomeSubtitle =>
@@ -644,30 +518,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pickupAtLabel => 'Retire em';
 
   @override
-  String get cardCvvInvalid => 'CVV com 3 ou 4 dígitos';
-
-  @override
   String get zoneNotice => 'Aviso de zona';
-
-  @override
-  String minutesBalance(int minutes) {
-    return '$minutes min';
-  }
-
-  @override
-  String perUnit(String unit) {
-    return 'por $unit';
-  }
-
-  @override
-  String pixText(String amount) {
-    return 'Pague $amount para confirmar a reserva. A moto é liberada na entrega, no galpão, e a caução cobre o valor da corrida; o que sobrar volta para você.';
-  }
-
-  @override
-  String receiptNumber(String number) {
-    return 'Recibo $number';
-  }
 
   @override
   String reservationRemaining(String time) {
@@ -701,11 +552,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String unlockFee(String fee) {
-    return 'Taxa de desbloqueio $fee';
-  }
-
-  @override
   String unreadMessages(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -726,7 +572,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get lockNotConfirmedText =>
-      'A moto ainda não confirmou que travou. Deixe-a parada e tente encerrar de novo, volte para a corrida ou fale com o suporte para não ser cobrado a mais.';
+      'A moto ainda não confirmou que travou. Deixe-a parada e tente encerrar de novo, volte para a corrida ou fale com o suporte.';
 
   @override
   String get contactSupport => 'Falar com o suporte';
@@ -770,27 +616,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get sosHint => 'Ligar para o suporte ou compartilhar sua localização';
 
   @override
-  String get unitMinute => 'minuto';
-
-  @override
-  String get unitHour => 'hora';
-
-  @override
-  String get unitDay => 'dia';
-
-  @override
-  String get unitWeek => 'semana';
-
-  @override
-  String get unitMonth => 'mês';
-
-  @override
-  String get realtimeOfflineText =>
-      'O tempo e o custo seguem contando. Estamos reconectando.';
-
-  @override
-  String get subscriptionsEmpty =>
-      'Você ainda não tem plano semanal ou mensal.';
+  String get realtimeOfflineText => 'A corrida continua. Estamos reconectando.';
 
   @override
   String get pickTitle => 'Escolha sua moto';
@@ -810,11 +636,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String priceSemantics(String price) {
-    return '$price por minuto';
-  }
-
-  @override
   String get blockKycPending =>
       'Você pode reservar depois da aprovação dos seus documentos.';
 
@@ -824,7 +645,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get blockDelinquent =>
-      'Há um pagamento pendente. Regularize para reservar.';
+      'Há uma pendência na sua conta. Fale com o balcão da Volti.';
 
   @override
   String get blockActiveReservation => 'Você já tem uma reserva ativa.';
@@ -849,21 +670,12 @@ class AppLocalizationsPt extends AppLocalizations {
       'Diária, semanal e mensal são contratados no balcão, com o contrato.';
 
   @override
-  String get promoFirstRideTitle => '1ª corrida grátis';
-
-  @override
-  String get promoFirstRideText => 'Até 15 minutos';
-
-  @override
   String get nearYou => 'Perto de você';
 
   @override
   String batterySemantics(int pct) {
     return 'bateria $pct por cento';
   }
-
-  @override
-  String get fareLabel => 'Tarifa';
 
   @override
   String get coverageBasicLong => 'Seguro básico';
@@ -928,7 +740,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get returnZoneRule =>
-      'Fora dos pontos verdes não é possível encerrar sem taxa.';
+      'Fora dos pontos verdes não é possível encerrar pelo app.';
 
   @override
   String get returnTestEnd => 'Encerrar aqui (teste)';
@@ -939,7 +751,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get returnOutsideBlocked =>
-      'Leve a moto até uma área verde do mapa para encerrar. Fora dela, encerrar só com o suporte, com taxa.';
+      'Leve a moto até uma área verde do mapa para encerrar. Fora dela, encerrar só com o suporte.';
 
   @override
   String get lockAndEnd => 'Travar e encerrar';
@@ -954,19 +766,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get rideFinished => 'Corrida finalizada';
 
   @override
-  String get rideFinishedText => 'Moto travada. Caução liberada.';
-
-  @override
-  String get receiptAndInvoice => 'Recibo e nota fiscal';
-
-  @override
-  String get paidWithPix => 'Pix';
-
-  @override
-  String get paidWithWallet => 'Carteira Volti';
-
-  @override
-  String get receiptPdfPending => 'O PDF fica pronto em instantes.';
+  String get rideFinishedText => 'Moto travada.';
 
   @override
   String get rateRideTrip => 'Como foi a moto e a viagem?';
@@ -976,26 +776,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get finishSummary => 'Concluir';
-
-  @override
-  String farePerMinute(String price) {
-    return '$price/min';
-  }
-
-  @override
-  String farePerHour(String price) {
-    return '$price/h';
-  }
-
-  @override
-  String farePerDay(String price) {
-    return '$price/dia';
-  }
-
-  @override
-  String pausedFareSemantics(String price) {
-    return 'Pausada, $price';
-  }
 
   @override
   String zoneTitle(String name, int limit) {
@@ -1021,20 +801,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String returnZonesMap(int count) {
     return 'Mapa com $count pontos de devolução';
   }
-
-  @override
-  String paidWithCard(String last4) {
-    return 'Cartão •••• $last4';
-  }
-
-  @override
-  String invoiceNumberLabel(String number) {
-    return 'NFS-e $number';
-  }
-
-  @override
-  String get receiptOpenError =>
-      'Não foi possível abrir o recibo. Tente de novo.';
 
   @override
   String shareLocationMessageTimed(String url) {
@@ -1165,20 +931,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get consentsRow => 'Consentimentos e privacidade';
 
   @override
-  String get disputeDetailsLabel => 'Detalhes (opcional)';
-
-  @override
-  String get disputeOrClaim => 'Contestar cobrança / sinistro';
-
-  @override
-  String get disputeReasonLabel => 'Motivo';
-
-  @override
-  String disputeRefund(String amount) {
-    return 'Estorno de $amount';
-  }
-
-  @override
   String get downloadMyData => 'Baixar meus dados';
 
   @override
@@ -1220,9 +972,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get groupHelp => 'Ajuda';
 
   @override
-  String get groupPlan => 'Plano';
-
-  @override
   String get groupPrivacy => 'Privacidade (LGPD)';
 
   @override
@@ -1233,14 +982,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get helpFaq1Text =>
-      'Escolha uma moto na lista ou no mapa, o plano e o seguro e reserve. Mostre o QR da reserva no galpão para retirar a moto, confira as fotos e o estado dela e toque em Aceitar e destravar.';
-
-  @override
-  String get helpFaq2Title => 'O que é a caução?';
-
-  @override
-  String get helpFaq2Text =>
-      'Uma pré-autorização no cartão ou um depósito via Pix feito antes de destravar. Ela cobre o valor da corrida; o que sobrar volta para você.';
+      'Escolha uma moto na lista e pré-reserve. Mostre o QR da reserva no galpão para retirar a moto (plano, seguro e contrato são feitos no balcão), confira as fotos e o estado dela e toque em Aceitar e destravar.';
 
   @override
   String get helpFaq3Title => 'Como encerro a corrida?';
@@ -1250,42 +992,30 @@ class AppLocalizationsPt extends AppLocalizations {
       'Devolva a moto no galpão, onde o operador confere a entrega, ou pare dentro de um ponto de devolução (área verde no mapa), fotografe a moto estacionada e toque em Travar e encerrar. Se a bateria estiver baixa, troque-a por QR numa estação, durante a corrida, em Trocar bateria.';
 
   @override
-  String get helpFaq4Title => 'Como uso a carteira e os pacotes?';
-
-  @override
-  String get helpFaq4Text =>
-      'Recarregue a carteira com Pix ou compre um pacote de minutos em Conta. O saldo é usado nas próximas corridas.';
-
-  @override
   String get helpFaq5Title => 'Sofri um acidente. E agora?';
 
   @override
   String get helpFaq5Text =>
-      'Durante a corrida, toque em SOS. Depois, abra um sinistro em Conta > Contestar cobrança / sinistro, com fotos e o boletim de ocorrência.';
+      'Durante a corrida, toque em SOS. Depois, abra um sinistro em Conta > Sinistros, com fotos e o boletim de ocorrência.';
 
   @override
   String get helpStillNeed => 'Não achou a resposta? Fale com a equipe.';
 
   @override
   String get historyPickHint =>
-      'Escolha a corrida que você quer contestar ou para a qual quer abrir um sinistro.';
+      'Escolha a corrida para a qual quer abrir um sinistro.';
 
   @override
   String get historyPickTitle => 'Escolha a corrida';
 
   @override
-  String get historyTitle => 'Histórico e recibos';
+  String get historyTitle => 'Histórico de corridas';
 
   @override
   String get kycNotVerified => 'Não verificada';
 
   @override
   String get kycVerified => 'Verificada';
-
-  @override
-  String minutesDelta(int minutes) {
-    return '$minutes min';
-  }
 
   @override
   String get remove => 'Remover';
@@ -1297,16 +1027,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get requestsClaimsEmpty => 'Nenhum sinistro aberto.';
 
   @override
-  String get requestsDisputes => 'Contestações';
+  String get requestsNew => 'Novo sinistro';
 
   @override
-  String get requestsDisputesEmpty => 'Nenhuma contestação aberta.';
-
-  @override
-  String get requestsNew => 'Nova contestação ou sinistro';
-
-  @override
-  String get requestsTitle => 'Contestações e sinistros';
+  String get requestsTitle => 'Sinistros';
 
   @override
   String get retryShort => 'Tentar';
@@ -1315,16 +1039,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get save => 'Salvar';
 
   @override
-  String get statusAccepted => 'Aceita';
-
-  @override
   String get statusApproved => 'Aprovado';
 
   @override
-  String get statusOpen => 'Aberta';
-
-  @override
-  String get statusPaid => 'Pago';
+  String get statusPaid => 'Concluído';
 
   @override
   String get statusRejected => 'Recusado';
@@ -1336,42 +1054,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get statusUnderReview => 'Em análise';
 
   @override
-  String get subscriptionActive => 'Ativo';
-
-  @override
-  String get subscriptionBenefit =>
-      'Corridas no plano não cobram tempo, só seguro e taxas';
-
-  @override
-  String subscriptionEndedOn(String date) {
-    return 'Terminou em $date';
-  }
-
-  @override
-  String get subscriptionEndingBadge => 'Termina';
-
-  @override
-  String subscriptionEndingText(String date) {
-    return 'A renovação foi cancelada. O plano vale até $date.';
-  }
-
-  @override
-  String subscriptionEndsOn(String date) {
-    return 'Termina em $date';
-  }
-
-  @override
-  String subscriptionValidUntil(String date) {
-    return 'Válido até $date';
-  }
-
-  @override
-  String get subscriptionPastDue => 'Pagamento pendente';
-
-  @override
-  String get subscriptionsPast => 'Planos anteriores';
-
-  @override
   String get supportChat => 'Chat com o suporte';
 
   @override
@@ -1379,12 +1061,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get trafficRulesTitle => 'Regras de trânsito';
-
-  @override
-  String get walletLedgerEmpty => 'Nenhum lançamento ainda.';
-
-  @override
-  String get walletLedgerTitle => 'Extrato';
 
   @override
   String get emergencyConsentLabel =>
@@ -1518,37 +1194,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get docsAlreadySent => 'Documentos já enviados para análise.';
 
   @override
-  String get payTitle => 'O pagamento é feito no galpão';
-
-  @override
-  String get paySubtitle =>
-      'Nada é pago pelo app. Você acerta tudo no balcão do galpão, na retirada da moto.';
-
-  @override
-  String get payCounterContractTitle => 'Contrato';
-
-  @override
-  String get payCounterContractText =>
-      'Você assina o contrato de locação no balcão.';
-
-  @override
-  String get payCounterPlanTitle => 'Plano';
-
-  @override
-  String get payCounterPlanText =>
-      'Escolha o plano no balcão: diária, semanal ou mensal.';
-
-  @override
-  String get payCounterPaymentTitle => 'Pagamento';
-
-  @override
-  String get payCounterPaymentText =>
-      'Pague o plano (e a caução, quando houver) no balcão: maquininha, Pix ou dinheiro.';
-
-  @override
-  String get payFinish => 'Concluir cadastro';
-
-  @override
   String get onboardingSentToast =>
       'Cadastro enviado. Verificação em até 2 min.';
 
@@ -1569,26 +1214,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get offlineText => 'Tentando reconectar. Algumas ações podem falhar.';
-
-  @override
-  String perUnitShort(String unit) {
-    return '/$unit';
-  }
-
-  @override
-  String get unitMinuteShort => 'min';
-
-  @override
-  String get unitHourShort => 'hora';
-
-  @override
-  String get unitDayShort => 'dia';
-
-  @override
-  String get unitWeekShort => 'semana';
-
-  @override
-  String get unitMonthShort => 'mês';
 
   @override
   String get thanksForRiding => 'Obrigado por andar de Volti';
@@ -1752,16 +1377,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pickupCounterNote =>
-      'Leve documento com foto. O contrato e o pagamento são feitos no galpão.';
-
-  @override
-  String get pickupReferencePrices =>
-      'Preços de referência; o plano é escolhido no galpão';
-
-  @override
-  String pickupInsuranceLine(String name) {
-    return 'Seguro $name';
-  }
+      'Leve documento com foto. O contrato é feito no galpão.';
 
   @override
   String get pickupConsentRequired =>
@@ -1772,15 +1388,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Permitir localização durante o aluguel';
 
   @override
-  String get cancelPreReservationFree => 'Cancelar (grátis)';
+  String get cancelPreReservationFree => 'Cancelar pré-reserva';
 
   @override
   String get handoverCounterNote =>
-      'O atendente inicia o aluguel depois do contrato e do pagamento no balcão. A corrida abre aqui sozinha.';
-
-  @override
-  String get pickupDebtAtCounter =>
-      'Há um valor a acertar no galpão. Acerte no balcão para pré-reservar de novo.';
+      'O atendente inicia o aluguel depois do contrato no balcão. A corrida abre aqui sozinha.';
 
   @override
   String get vehicleJustTaken => 'Essa moto acabou de ser reservada';
@@ -1826,7 +1438,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cancelReservationTitle => 'Cancelar a pré-reserva?';
 
   @override
-  String get cancelReservationText => 'O cancelamento é grátis.';
+  String get cancelReservationText =>
+      'A moto volta a ficar disponível para outros clientes.';
 
   @override
   String get keepReservation => 'Manter pré-reserva';
@@ -1850,18 +1463,18 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get returnInsideRule =>
-      'Parece que a moto está num ponto verde. Se estiver, dá para encerrar sem taxa.';
+      'Parece que a moto está num ponto verde. Se estiver, dá para encerrar aqui.';
 
   @override
   String get returnOutsideRejected =>
-      'A moto precisa estar dentro da área verde para encerrar (vale a posição da moto, não a do seu celular). Leve a moto até lá ou devolva no galpão. Encerrar fora da área só com o suporte, com taxa.';
+      'A moto precisa estar dentro da área verde para encerrar (vale a posição da moto, não a do seu celular). Leve a moto até lá ou devolva no galpão. Encerrar fora da área só com o suporte.';
 
   @override
   String get returnGoDepot => 'Devolver no galpão';
 
   @override
   String get handoverVehicleOffline =>
-      'Não conseguimos falar com a moto agora. Tente de novo em instantes ou fale com o operador. Nada foi cobrado.';
+      'Não conseguimos falar com a moto agora. Tente de novo em instantes ou fale com o operador.';
 
   @override
   String get reservationNoCode =>
@@ -2002,7 +1615,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get returnDepotText =>
-      'Leve a moto ao galpão e entregue ao operador. Ele faz o checklist de chegada e encerra o aluguel; o recibo abre aqui.';
+      'Leve a moto ao galpão e entregue ao operador. Ele faz o checklist de chegada e encerra o aluguel; o resumo abre aqui.';
 
   @override
   String get returnDepotWaiting => 'Aguardando o operador registrar a chegada…';
@@ -2105,12 +1718,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String pickSpecBatteryValue(int pct, int km) {
     return '$pct% · ~$km km';
   }
-
-  @override
-  String get pickSpecPrice => 'Preço por minuto';
-
-  @override
-  String get pickSpecUnlock => 'Taxa de desbloqueio';
 
   @override
   String get pickSpecCode => 'Código';
@@ -2276,15 +1883,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get swapConfirmFeeLine =>
-      'Taxa por troca no seu plano, cobrada no fechamento do aluguel.';
-
-  @override
-  String swapConfirmFeeAmount(String amount) {
-    return 'Taxa $amount';
-  }
-
-  @override
   String swapConfirmBatteryHigh(int pct) {
     return 'Sua bateria está em $pct%. Trocar mesmo assim?';
   }
@@ -2398,11 +1996,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get swapTimeUp => 'Aguardando a estação…';
 
   @override
-  String swapFeeNote(String amount) {
-    return 'Taxa $amount · cobrada no fechamento do aluguel';
-  }
-
-  @override
   String get swapCancel => 'Cancelar troca';
 
   @override
@@ -2505,55 +2098,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get accountUnread => 'Conta, mensagens novas do suporte';
 
   @override
-  String get paymentProcessingHomeTitle => 'Cobrança em andamento';
-
-  @override
-  String get paymentProcessingHomeText =>
-      'Estamos processando a cobrança da sua última corrida. Assim que concluir, você poderá reservar de novo.';
-
-  @override
-  String get receiptPaymentLabel => 'Pagamento';
-
-  @override
-  String get receiptStatusPaid => 'Pago';
-
-  @override
-  String get receiptStatusPending => 'Pendente';
-
-  @override
-  String get receiptStatusProcessing => 'Processando';
-
-  @override
-  String get receiptDepositUsed => 'Caução usada';
-
-  @override
-  String get receiptDepositReleased => 'Caução devolvida';
-
-  @override
-  String get receiptProcessingText =>
-      'Estamos confirmando o pagamento. O recibo fica pronto em seguida.';
-
-  @override
-  String get receiptAwaitingPayment => 'A acertar no galpão';
-
-  @override
-  String get receiptPdfAfterPayment =>
-      'O recibo fica disponível depois do acerto no galpão.';
-
-  @override
-  String rideFinishedDepositUsed(String amount) {
-    return 'Moto travada. Usamos $amount da caução.';
-  }
-
-  @override
-  String get rideFinishedPending =>
-      'Moto travada. O valor restante é acertado no galpão.';
-
-  @override
-  String get rideFinishedProcessing =>
-      'Moto travada. Pagamento em processamento.';
-
-  @override
   String get sheetExpand => 'Expandir';
 
   @override
@@ -2602,54 +2146,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get cardsTitle => 'Cartões';
-
-  @override
-  String get cardsDefaultHint =>
-      'O cartão padrão é usado na caução, no plano e nas recargas quando você não escolhe outro.';
-
-  @override
-  String get cardsDefaultBadge => 'Padrão';
-
-  @override
-  String get cardsMakeDefault => 'Tornar padrão';
-
-  @override
-  String cardsMakeDefaultSemantics(String card) {
-    return 'Tornar o cartão $card padrão';
-  }
-
-  @override
-  String get cardsRemove => 'Remover';
-
-  @override
-  String cardsRemoveSemantics(String card) {
-    return 'Remover o cartão $card';
-  }
-
-  @override
-  String get cardsRemoveTitle => 'Remover este cartão?';
-
-  @override
-  String get cardsRemoveText =>
-      'Se ele for o padrão, o cartão salvo mais recente passa a ser o padrão.';
-
-  @override
-  String get cardsEmpty =>
-      'Nenhum cartão salvo. Adicione um para pagar a caução e o plano no cartão.';
-
-  @override
-  String get cardsDefaultChanged => 'Cartão padrão atualizado.';
-
-  @override
-  String get cardsRemoved => 'Cartão removido.';
-
-  @override
-  String cardsExpiry(String month, String year) {
-    return 'Validade $month/$year';
-  }
-
-  @override
   String get deleteAccountBlockedTitle => 'Não dá para excluir a conta agora';
 
   @override
@@ -2683,9 +2179,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get rideOpenEnding => 'Ver encerramento';
-
-  @override
-  String get pauseFree => 'Pausa sem custo';
 
   @override
   String get pauseRevertedTitle => 'A pausa não foi concluída';
@@ -2780,68 +2273,4 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get errorTimeout =>
       'A resposta demorou mais que o esperado. Confira em instantes.';
-
-  @override
-  String get readOnlyCounterNotice => 'Fale com o galpão para usar ou cancelar';
-
-  @override
-  String counterDebtTitle(String amount) {
-    return 'Valor a acertar no galpão: $amount';
-  }
-
-  @override
-  String get counterDebtHomeText =>
-      'Acerte no balcão do galpão para pré-reservar de novo.';
-
-  @override
-  String get receiptCounterDebtText =>
-      'Acerte no balcão do galpão. O recibo fica disponível depois do acerto.';
-
-  @override
-  String get paidAtCounterCard => 'Maquininha (cartão)';
-
-  @override
-  String get paidAtCounterPix => 'Pix no balcão';
-
-  @override
-  String get paidInCash => 'Dinheiro';
-
-  @override
-  String get counterPrepaidLine => 'Pago no balcão';
-
-  @override
-  String ridePrepaidUntil(String time) {
-    return 'Período até $time';
-  }
-
-  @override
-  String ridePrepaidEnding(String time) {
-    return 'Seu período termina às $time. O excedente é acertado no galpão.';
-  }
-
-  @override
-  String ridePrepaidOver(String time) {
-    return 'Seu período terminou às $time. O excedente é acertado no galpão.';
-  }
-
-  @override
-  String get rideCounterDueLabel => 'A acertar no galpão';
-
-  @override
-  String ridePrepaidEndingOn(String time) {
-    return 'Seu período termina em $time. O excedente é acertado no galpão.';
-  }
-
-  @override
-  String ridePrepaidOverOn(String time) {
-    return 'Seu período terminou em $time. O excedente é acertado no galpão.';
-  }
-
-  @override
-  String get ridePrepaidLabel => 'Pago no balcão';
-
-  @override
-  String rideCounterDue(String amount) {
-    return 'A acertar no galpão: $amount';
-  }
 }

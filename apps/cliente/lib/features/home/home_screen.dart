@@ -30,7 +30,6 @@ import 'depot_providers.dart';
 import 'home_reservation_card.dart';
 import 'home_sheet.dart';
 import 'location_header.dart';
-import 'pending_payment_banner.dart';
 import 'providers.dart';
 import 'stations/station_logic.dart';
 import 'stations/station_markers.dart';
@@ -158,8 +157,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       // Horario do galpao pode mudar no servidor: relê de tempos em tempos.
       if (++minutes % 5 == 0) {
         ref.invalidate(depotsProvider);
-        // Cobranca em andamento: a retentativa no servidor roda a cada 5 min; confere o desfecho.
-        if (ref.read(sessionProvider).value?.customer?.delinquent ?? false) _refreshPaymentState();
+        // Pendencia na conta: confere de tempos em tempos se ja foi resolvida no balcao.
+        _refreshPendingState();
       }
       setState(() {});
     });
@@ -186,13 +185,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     if (state != AppLifecycleState.resumed || !mounted) return;
     ref.invalidate(depotsProvider);
     ref.invalidate(currentRentalStateProvider);
-    _refreshPaymentState();
+    _refreshPendingState();
   }
 
-  /// Relê as dividas em aberto e, com o cliente inadimplente, a sessao (a flag sai quando a
-  /// cobranca conclui): o aviso "Cobranca em andamento" vira o valor a acertar no galpao ou some.
-  void _refreshPaymentState() {
-    ref.invalidate(openDebtsProvider);
+  /// Com o cliente com pendencia (`Customer.delinquent`), relê a sessao: a flag sai quando a
+  /// pendencia e resolvida no balcao e o aviso neutro some.
+  void _refreshPendingState() {
     if (ref.read(sessionProvider).value?.customer?.delinquent ?? false) {
       unawaited(ref.read(sessionProvider.notifier).refresh().catchError((_) {}));
     }
@@ -206,11 +204,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     super.dispose();
   }
 
-  /// Mensagem push com o app aberto: vira aviso na tela (o sistema nao mostra banner).
+  /// Mensagem push com o app aberto: vira aviso na tela (o sistema nao mostra banner), menos
+  /// as que falam de valores ou pagamento ([pushForegroundText]).
   void _onPushForeground(PushPayload m) {
     if (!mounted) return;
-    final text = [m.title, m.body].whereType<String>().where((t) => t.isNotEmpty).join(': ');
-    if (text.isNotEmpty) VoltiToast.showTop(context, text, tone: VoltiToastTone.info);
+    final text = pushForegroundText(m);
+    if (text != null) VoltiToast.showTop(context, text, tone: VoltiToastTone.info);
   }
 
   /// Toque na notificacao: abre a tela do evento por cima do inicio.
@@ -396,7 +395,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     ref.listen(flashProvider, (_, next) {
       if (next != null) WidgetsBinding.instance.addPostFrameCallback((_) => _showFlash());
     });
-    final promoFirstRide = firstRideFree(session?.customer, promoActive: kFirstRidePromo);
     final center = current != null ? LatLng(current.lat, current.lng) : (loc ?? fallbackCenter);
     final surface = Theme.of(context).colorScheme.surface;
     // Folha arrastavel com os galpoes carregados (cartao do galpao) ou no modo
@@ -593,8 +591,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                         ),
                                       ),
                                     ),
-                                  // Divida em aberto: valor a acertar no galpao (nada se paga no app).
-                                  if (rental == null) const PendingPaymentBanner(),
+                                  // Pendencia na conta: aviso neutro, sem valor nem acao de pagamento
+                                  // (o app nao mostra dinheiro; tudo e resolvido no balcao).
+                                  if (rental == null && (session?.customer?.delinquent ?? false))
+                                    Padding(
+                                      key: const Key('home-account-pending'),
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: NoticeBanner(icon: LucideIcons.warehouse, message: l.accountPendingNotice),
+                                    ),
                                 ],
                               ),
                             ),
@@ -623,18 +627,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                           tone: PassCardTone.sun,
                                         ),
                                       ),
-                                      if (promoFirstRide) ...[
-                                        const SizedBox(width: VoltiSpacing.s10),
-                                        ConstrainedBox(
-                                          constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width - 2 * VoltiSpacing.screenGutter).clamp(0.0, double.infinity)),
-                                          child: PassCard(
-                                            title: l.promoFirstRideTitle,
-                                            subtitle: l.promoFirstRideText,
-                                            icon: LucideIcons.gift,
-                                            tone: PassCardTone.coral,
-                                          ),
-                                        ),
-                                      ],
                                     ]),
                                   ),
                                 ),
@@ -1099,47 +1091,18 @@ class _MapBadge extends StatelessWidget {
 }
 
 /// Corrida em andamento: ocupa o lugar do cartao do galpao (sem "Escolher moto").
-/// Cartao "Corrida em andamento" na home: placa, tempo correndo e valor parcial.
-/// O tempo segue a mesma conta da tela da corrida (agora - inicio - pausas);
-/// pausado, vale o que o servidor contou.
-class _ActiveRideCard extends ConsumerStatefulWidget {
+/// Cartao "Corrida em andamento" na home: placa e estado, sem tempo nem valor
+/// (app sem valores, 2026-12-21).
+class _ActiveRideCard extends StatelessWidget {
   const _ActiveRideCard({super.key, required this.rental, required this.onTap});
   final Rental rental;
   final VoidCallback onTap;
 
   @override
-  ConsumerState<_ActiveRideCard> createState() => _ActiveRideCardState();
-}
-
-class _ActiveRideCardState extends ConsumerState<_ActiveRideCard> {
-  Timer? _tick;
-
-  @override
-  void initState() {
-    super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && widget.rental.status == RentalStatus.active) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _tick?.cancel();
-    super.dispose();
-  }
-
-  int _elapsed() {
-    final r = widget.rental;
-    if (r.status != RentalStatus.active) return r.elapsedSeconds;
-    final now = ref.read(clockProvider)();
-    return math.max(0, now.difference(r.startedAt.toUtc()).inSeconds - r.pausedSeconds);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final r = widget.rental;
-    final figure = VoltiTypography.bodyStrong.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final r = rental;
+    final state = r.status == RentalStatus.paused ? l.ridePaused : l.rideLive;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(VoltiSpacing.s16),
@@ -1154,15 +1117,11 @@ class _ActiveRideCardState extends ConsumerState<_ActiveRideCard> {
         children: [
           Semantics(header: true, child: Text(l.rentalInProgress, style: VoltiTypography.title)),
           const SizedBox(height: VoltiSpacing.s4),
-          // Fonte grande: placa, tempo e valor quebram em vez de estourar.
-          // Leitor de tela: um nó só com contexto ("custo acumulado"), sem liveRegion no tempo.
-          Semantics(
-            label: '${r.vehicleCode}, ${clock(_elapsed())}, ${l.accumulatedCost} ${money(r.costCents)}',
-            excludeSemantics: true,
+          // Fonte grande: placa e estado quebram em vez de estourar.
+          MergeSemantics(
             child: Wrap(spacing: VoltiSpacing.s12, runSpacing: VoltiSpacing.s4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(r.vehicleCode, style: VoltiTypography.caption),
-              Text(clock(_elapsed()), key: const Key('home-ride-elapsed'), style: figure),
-              Text(money(r.costCents), key: const Key('home-ride-cost'), style: figure),
+              Text(state, key: const Key('home-ride-state'), style: VoltiTypography.bodyStrong),
             ]),
           ),
           const SizedBox(height: VoltiSpacing.s12),
@@ -1171,7 +1130,7 @@ class _ActiveRideCardState extends ConsumerState<_ActiveRideCard> {
             label: l.backToRide,
             icon: LucideIcons.motorbike,
             fullWidth: true,
-            onPressed: widget.onTap,
+            onPressed: onTap,
           ),
         ],
       ),

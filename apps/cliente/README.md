@@ -15,26 +15,29 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
 
 Variáveis `--dart-define`: `SENTRY_DSN` (opcional, ver Relatório de falhas), `API_BASE_URL`, `AUTH_MODE=dev|cognito` (padrão `dev`; build release sempre usa cognito), `SUPPORT_PHONE` (telefone do botão SOS), no modo cognito `COGNITO_REGION`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN`, `COGNITO_REDIRECT_URI` (ver Login), `FIRST_RIDE_PROMO=true` (liga o cartão "1ª corrida grátis" da home e o selo "1ª grátis" da lista para clientes sem aluguéis; padrão desligado, porque o contrato ainda não diz se a promoção existe; a boas-vindas não mostra promoção), `MAP_TILE_URL`, `MAP_TILE_REFERENCE_URL` e `MAP_TILE_ATTRIBUTION` (tiles dos mapas, ver abaixo), `TERMS_URL` e `PRIVACY_URL` (links dos termos de uso e da política de privacidade no rodapé da boas-vindas; sem eles, o link avisa que o documento não está publicado neste ambiente).
 
-### Cartão de crédito (Mercado Pago)
+## App sem valores nem pagamento (2026-12-21)
 
-O formulário de cartão (`features/payments/card_form_sheet.dart`) envia número, validade, CVV, nome e CPF do titular **direto ao Mercado Pago** (`POST https://api.mercadopago.com/v1/card_tokens?public_key=...`, `core/mercadopago_gateway.dart`). Só o token volta e segue para `POST /payments/cards` (`cardToken`); o backend resolve bandeira e últimos 4 dígitos pelo próprio Mercado Pago. Dados de cartão nunca passam pela API nem vão para log.
+O pagamento é feito no balcão do galpão, fora do app. **O app do cliente não mostra nada de dinheiro nem de pagamento**: sem preços (lista de motos, pré-reserva, plano), tarifa, custo, "Pausa sem custo", "Pago no balcão", resumo de preço, caução, taxa de troca de bateria, recibo/nota fiscal, contestação de cobrança, carteira, cartões, assinaturas, cupom e aviso de débito. Também não mostra contagem de tempo do aluguel: sem cronômetro na corrida e no cartão da home, sem "Período até…" nem aviso do fim do período, sem duração no resumo e no histórico.
 
-**Cartões salvos** (`/account/cards`, `features/account/cards_screen.dart`, Task 30): lista com o selo "Padrão", **Tornar padrão** (`PUT /payments/cards/{id}/default`), **Remover** com confirmação (`DELETE /payments/cards/{id}`; o `409` de caução retida/assinatura ativa aparece com o texto da API; a API promove o cartão mais recente quando o padrão sai) e **Adicionar cartão**. Desde o balcão (2026-11-04) a Conta não mostra mais a linha "Cartões" (a rota continua). A exclusão de conta recusada (`409 account-deletion-blocked`) abre um diálogo com o motivo vindo da API (reserva, entrega, caução, aluguel ou pendência).
-
-- `--dart-define=MP_PUBLIC_KEY=<chave pública>`: **obrigatória em release** (sem ela o app abre em "Configuração inválida do app"). Em debug/profile sem a chave continua o `DevCardTokenizer` (token falso `tok_visa_4242`, para `PAYMENT_PROVIDER=fake`).
-- Chave de teste: painel do Mercado Pago Developers → *Suas integrações* → sua aplicação → *Credenciais de teste* → **Public Key** (`TEST-...`). Use a *Public Key*, nunca o *Access Token*. Cartões de teste e CPF/nome do titular (ex.: `APRO` para aprovar) estão na documentação *Cartões de teste* do Mercado Pago. Combine com a API em `PAYMENT_PROVIDER=mercadopago` e o Access Token de teste correspondente.
-- Exemplo: `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000 --dart-define=MP_PUBLIC_KEY=TEST-xxxxxxxx-xxxx`.
-
+- **Corrida:** cabeçalho "Em corrida · Mensal · Seguro completo" (ou "Corrida pausada · …") com o selo "Ao vivo"/"Pausada", bateria, velocidade e os botões; nenhum valor nem relógio.
+- **Resumo da corrida** (`/summary/:id`): "Corrida finalizada · Moto travada.", trajeto e avaliação (o `GET /rentals/{id}/receipt` só fornece o trajeto).
+- **Conta:** grupos Viagens (Histórico de corridas e Sinistros), Ajuda e Privacidade. Rotas `/account/wallet`, `/account/cards` e `/account/subscriptions` removidas; o cadastro tem 3 passos (sem o passo "O pagamento é feito no galpão").
+- **Recusa por motivo financeiro** (`customer-delinquent`, `payment-*`, `debt-*`, `deposit-*`, `card-*`, `subscription-*`, `wallet-*`, `counter-*`, `coupon-invalid` ou texto da API com "R$"): `AppFailure.message` devolve só "Há uma pendência na sua conta. Fale com o balcão da Volti." (`core/errors.dart`). Com `Customer.delinquent` a home mostra o mesmo aviso (`Key('home-account-pending')`), sem valor nem botão.
+- **Push com o app aberto:** `pushForegroundText` (`core/push_routing.dart`) não mostra avisos de valores/pagamento nem o `rental.prepaid_ending` (o toque ainda abre a corrida). O texto da notificação do sistema (app em segundo plano) vem da API.
+- **Tempos que continuam** (logística): prazo da pré-reserva ("Retire até HH:MM", contagem no cartão da reserva e tolerância do agendado), prazo da vaga na troca de bateria na estação, reenvio do código SMS e a contagem de 60 s do "Você está bem?".
+- **Fluxos sem campo de pagamento:** a pré-reserva manda só `vehicleId`, `depotId`, `pickupMode` e `pickupAt` (o contrato ignora `planCode`, `coverage`, `depositMethod`, `cardId` e `couponCode`); entrega, pausa, retomada, devolução e troca na estação não têm campo de pagamento.
+- Sem cartão no app, `MP_PUBLIC_KEY` não é mais lida nem exigida em release.
+- Testes: `test/cliente_sem_valores_test.dart` (corrida pausada sem "R$", "Tarifa", "sem custo", cronômetro `\d+:\d\d:\d\d` nem "Período até"; resumo, histórico e conta sem valores; recusas e push neutros).
 
 ## Build de release (prontidão)
 
-**Obrigatórios em release** (`flutter build apk/appbundle/ipa --release`): `API_BASE_URL` (URL https da API), `SUPPORT_PHONE` (telefone real do suporte, só dígitos com + opcional, ex.: `+5511999990000`; o valor de exemplo `+551100000000` também é recusado) e, como o release usa Cognito, `COGNITO_REGION`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN` e `COGNITO_REDIRECT_URI`. Recomendados: `MAP_TILE_URL` (provedor licenciado), `TERMS_URL` e `PRIVACY_URL`. Sem `API_BASE_URL`, `SUPPORT_PHONE`, `MP_PUBLIC_KEY`, `COGNITO_REGION`, `COGNITO_CLIENT_ID` ou `COGNITO_DOMAIN` (os que o login lê; `COGNITO_USER_POOL_ID` não é usado pelo app e `COGNITO_REDIRECT_URI` tem padrão), o app mostra a tela "Configuração inválida do app" (pt-BR) com a lista do que falta, em vez de abrir (`lib/core/release_env.dart`, testado em `test/release_env_test.dart`); em debug e profile nada disso é exigido (a API cai em `10.0.2.2:3000` no Android e `localhost:3000` no resto).
+**Obrigatórios em release** (`flutter build apk/appbundle/ipa --release`): `API_BASE_URL` (URL https da API), `SUPPORT_PHONE` (telefone real do suporte, só dígitos com + opcional, ex.: `+5511999990000`; o valor de exemplo `+551100000000` também é recusado) e, como o release usa Cognito, `COGNITO_REGION`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN` e `COGNITO_REDIRECT_URI`. Recomendados: `MAP_TILE_URL` (provedor licenciado), `TERMS_URL` e `PRIVACY_URL`. Sem `API_BASE_URL`, `SUPPORT_PHONE`, `COGNITO_REGION`, `COGNITO_CLIENT_ID` ou `COGNITO_DOMAIN` (os que o login lê; `COGNITO_USER_POOL_ID` não é usado pelo app e `COGNITO_REDIRECT_URI` tem padrão), o app mostra a tela "Configuração inválida do app" (pt-BR) com a lista do que falta, em vez de abrir (`lib/core/release_env.dart`, testado em `test/release_env_test.dart`); em debug e profile nada disso é exigido (a API cai em `10.0.2.2:3000` no Android e `localhost:3000` no resto).
 
 ```bash
-flutter build appbundle --release   --dart-define=API_BASE_URL=https://api.volti.com.br --dart-define=SUPPORT_PHONE=+5511999990000   --dart-define=MP_PUBLIC_KEY=APP_USR-...   --dart-define=COGNITO_REGION=sa-east-1 --dart-define=COGNITO_USER_POOL_ID=... --dart-define=COGNITO_CLIENT_ID=...   --dart-define=COGNITO_DOMAIN=... --dart-define=COGNITO_REDIRECT_URI=volti://auth/callback
+flutter build appbundle --release   --dart-define=API_BASE_URL=https://api.volti.com.br --dart-define=SUPPORT_PHONE=+5511999990000   --dart-define=COGNITO_REGION=sa-east-1 --dart-define=COGNITO_USER_POOL_ID=... --dart-define=COGNITO_CLIENT_ID=...   --dart-define=COGNITO_DOMAIN=... --dart-define=COGNITO_REDIRECT_URI=volti://auth/callback
 ```
 
-**Canal `beta` (só TestFlight/dev).** `--dart-define=APP_CHANNEL=beta` (padrão `store`; qualquer outro valor vira `store`, fail-safe, ver `lib/core/app_channel.dart`) relaxa o release para o TestFlight apontando para a API dev (`PAYMENT_PROVIDER=fake`): aceita o `SUPPORT_PHONE` de exemplo e funciona sem `MP_PUBLIC_KEY` (usa o `DevCardTokenizer`, que devolve só o token de teste `tok_visa_4242` e nunca coleta nem envia número de cartão; a caução vai por Pix). Telefone vazio ou inválido, `API_BASE_URL` e `COGNITO_*` continuam exigidos. Com `MP_PUBLIC_KEY` o Mercado Pago é usado normalmente. O app mostra o selo "Versão de teste" na tela de boas-vindas e, com o telefone de exemplo, o botão "Ligar para o suporte" do SOS avisa "Suporte indisponível na versão de teste" em vez de discar (192 e 190 seguem funcionando). Na pré-reserva de galpão `active`, o botão "Retirar moto (teste)" (acima de "Cancelar (grátis)") chama `POST /reservations/{id}/test-handover` — a API simula a equipe e o checkout do balcão (só existe com `ALLOW_TEST_HANDOVER=true`, ver `docs/decisoes.md` de 2026-10-26) — e, como a entrega já volta `accepted` com o aluguel, o app abre a corrida (`/ride`). Na tela "Ponto de devolução", com a moto fora dos pontos verdes (ou depois de um `422 rental-outside-return-zone`), o botão "Encerrar aqui (teste)" (abaixo do aviso vermelho, exige a foto) segue o mesmo fluxo do encerramento normal pela rota `POST /rentals/{id}/test-end` (mesma flag `ALLOW_TEST_HANDOVER`; ignora só o ponto verde, a trava continua pelo bloqueio seguro); não aparece na aba "Galpão". **Nunca use `APP_CHANNEL=beta` em build da loja**: no canal `store` nada muda (placeholder e falta de chave continuam recusados e o tokenizador falso nunca é usado em release).
+**Canal `beta` (só TestFlight/dev).** `--dart-define=APP_CHANNEL=beta` (padrão `store`; qualquer outro valor vira `store`, fail-safe, ver `lib/core/app_channel.dart`) relaxa o release para o TestFlight apontando para a API dev (`PAYMENT_PROVIDER=fake`): aceita o `SUPPORT_PHONE` de exemplo. Telefone vazio ou inválido, `API_BASE_URL` e `COGNITO_*` continuam exigidos. O app mostra o selo "Versão de teste" na tela de boas-vindas e, com o telefone de exemplo, o botão "Ligar para o suporte" do SOS avisa "Suporte indisponível na versão de teste" em vez de discar (192 e 190 seguem funcionando). Na pré-reserva de galpão `active`, o botão "Retirar moto (teste)" (acima de "Cancelar (grátis)") chama `POST /reservations/{id}/test-handover` — a API simula a equipe e o checkout do balcão (só existe com `ALLOW_TEST_HANDOVER=true`, ver `docs/decisoes.md` de 2026-10-26) — e, como a entrega já volta `accepted` com o aluguel, o app abre a corrida (`/ride`). Na tela "Ponto de devolução", com a moto fora dos pontos verdes (ou depois de um `422 rental-outside-return-zone`), o botão "Encerrar aqui (teste)" (abaixo do aviso vermelho, exige a foto) segue o mesmo fluxo do encerramento normal pela rota `POST /rentals/{id}/test-end` (mesma flag `ALLOW_TEST_HANDOVER`; ignora só o ponto verde, a trava continua pelo bloqueio seguro); não aparece na aba "Galpão". **Nunca use `APP_CHANNEL=beta` em build da loja**: no canal `store` nada muda (placeholder e falta de chave continuam recusados e o tokenizador falso nunca é usado em release).
 
 ```bash
 flutter build ipa --release --dart-define=APP_CHANNEL=beta --dart-define=API_BASE_URL=https://api.dev.volti.com.br --dart-define=COGNITO_REGION=sa-east-1 --dart-define=COGNITO_USER_POOL_ID=... --dart-define=COGNITO_CLIENT_ID=... --dart-define=COGNITO_DOMAIN=... --dart-define=COGNITO_REDIRECT_URI=volti://auth/callback
@@ -168,7 +171,7 @@ O `flutter_native_splash` reescreve o `AndroidManifest.xml` (formatação e remo
 
 ## Estrutura
 
-- `lib/core`: `Backend` (única fronteira com a API; os testes usam um fake), sessão, rotas (go_router), tempo real (Socket.IO), localização, push, tokenização de cartão, widgets comuns (`AsyncView`, `ErrorState`, `VoltiMap`).
+- `lib/core`: `Backend` (única fronteira com a API; os testes usam um fake), sessão, rotas (go_router), tempo real (Socket.IO), localização, push, widgets comuns (`AsyncView`, `ErrorState`, `VoltiMap`).
 - `lib/features/<tela>`: onboarding, home (mapa com o galpão), pick ("Escolha sua moto" do galpão), plan (provedores de planos/coberturas e o cabeçalho do fluxo), pickup (pré-reserva agora/agendada e regras de horário), reservation (pré-reserva com QR), handover ("Sua moto está sendo preparada" e o vigia da entrega), ride (corrida e "Trocar bateria"), return_flow (ponto verde ou galpão), summary, account.
 - `lib/l10n/app_pt.arb`: todos os textos (pt-BR).
 
@@ -301,7 +304,6 @@ Testes: `test/station_swap_test.dart` (proximidade, QR, taxa, slugs, máquina de
 
 - Reserva: a reserva de rua (trilho "Deslize para cancelar", rota a pé `walkingPath`) saiu; a reserva de galpão está em "Retirada em galpão" acima (`/reservation/:id`, QR, Como chegar e Cancelar reserva).
 - Contagem com o relógio do servidor: `clockProvider` usa o `ServerClock` do `volti_flutter`, corrigido pelo cabeçalho `Date` das respostas, e nunca passa da duração da reserva.
-- Resumo de preço (plano e recibo) por `core/breakdown.dart`: o seguro, o cupom e as taxas aparecem uma vez (das linhas da API; os totais só viram linha quando a categoria não veio).
 - Caução: a pré-reserva não tem caução no app (balcão, 2026-11-04).
 - Conta: cadastro por celular mostra o telefone formatado, nunca o e-mail sintético (`@celular.volti.dev`, `@sem-email.volti.invalid`).
 - Testes em `test/emulador_1_test.dart` (carregam as fontes reais para medir texto cortado como no aparelho).
@@ -340,11 +342,8 @@ Correções da auditoria confirmadas no emulador com a VLT-0059 (posição a cad
 ### Privacidade nas lojas
 `ios/Runner/PrivacyInfo.xcprivacy` (incluído no alvo Runner) declara sem rastreamento (`NSPrivacyTracking=false`) os dados coletados e vinculados ao usuário para funcionamento do app: localização precisa (só durante o aluguel, com consentimento), fotos e conteúdo do usuário (documento e selfie do KYC, foto da devolução), nome, e-mail, telefone, dados de pagamento (o cartão vai direto ao Mercado Pago; só o token chega à API), ID de usuário e de dispositivo (token FCM) e dados de falha (Sentry, sem vínculo ao usuário), além dos motivos de uso das APIs de UserDefaults (`CA92.1`) e carimbo de data de arquivo (`C617.1`). Mantenha esta lista alinhada ao questionário "Segurança dos dados" do Google Play e aos "rótulos de privacidade" da App Store quando mudar o que o app coleta.
 
-### Cartão (Mercado Pago)
-`CardTokenizer` devolve só o token; o número do cartão nunca vai à API. `DevCardTokenizer` devolve `tok_visa_4242` (token do gateway falso, `PAYMENT_PROVIDER=fake`). Para produção, implemente `CardTokenizer` com o SDK do Mercado Pago (formulário de cartão) e sobrescreva `cardTokenizerProvider` em `main.dart`.
-
 ### Login (Cognito, pool de clientes)
-Boas-vindas com as opções do design: **Continuar com celular** (código por SMS), **Apple**, **Google** e **Entrar com e-mail** (ghost). Depois do login vem o cadastro em 4 passos (código, dados, identidade e "O pagamento é feito no galpão"). O último passo só informa que contrato, plano e pagamento são acertados no balcão: não pede cartão nem Pix, e "Concluir cadastro" fica sempre liberado (nada se paga no app).
+Boas-vindas com as opções do design: **Continuar com celular** (código por SMS), **Apple**, **Google** e **Entrar com e-mail** (ghost). Depois do login vem o cadastro em 3 passos (código, dados e identidade; o passo "O pagamento é feito no galpão" saiu em 2026-12-21). O último passo só informa que contrato, plano e pagamento são acertados no balcão: não pede cartão nem Pix, e "Concluir cadastro" fica sempre liberado (nada se paga no app).
 
 **Modo `dev`** (`AUTH_MODE=dev`, padrão local): celular aceita o código fixo `123456` e entra por `POST /dev/token` com o e-mail `<dígitos>@celular.volti.dev`; "Entrar com e-mail" abre o login de desenvolvimento; Apple/Google só mostram um aviso. A tela inicial mostra uma dica "Modo dev". Build de release sempre usa o modo `cognito` (sem configuração, as telas de login só mostram o aviso).
 
@@ -390,6 +389,8 @@ Cobrem login (dev × cognito), código por SMS com reenvio e limite de 60 s, pas
 
 ## Fechamento sem cartão (R2-01, lacunas Task 16)
 
+> Histórico: o que esta seção diz sobre valores, recibo, débito, carteira, plano, cartão, tarifa ou período foi substituído por "App sem valores nem pagamento (2026-12-21)".
+
 Testes em `test/fechamento_sem_cartao_test.dart` (100% e 200% de fonte).
 
 - **Recibo:** situação do pagamento (Pago / Pendente / Processando, `VoltiBadge`), caução usada e devolvida e o texto do fechamento conforme o pagamento ("O valor restante é acertado no galpão", "Usamos R$ X da caução"). "Recibo e nota fiscal" mostra "A acertar no galpão" e só abre o PDF com o recibo pago.
@@ -398,7 +399,9 @@ Testes em `test/fechamento_sem_cartao_test.dart` (100% e 200% de fonte).
 
 ## Nada se paga no app (pré-reserva/balcão, Task 10, 2026-11-04)
 
-O contrato e o pagamento são feitos no balcão do galpão. Os endpoints de carteira, pacotes, assinatura e cartões continuam no contrato; o app só esconde. Testes em `test/balcao_pagamentos_test.dart`.
+> Histórico: o que esta seção diz sobre valores, recibo, débito, carteira, plano, cartão, tarifa ou período foi substituído por "App sem valores nem pagamento (2026-12-21)".
+
+O contrato e o pagamento são feitos no balcão do galpão. Os endpoints de carteira, pacotes, assinatura e cartões continuam no contrato; o app só esconde. Testes (removidos em 2026-12-21) em `test/balcao_pagamentos_test.dart`.
 
 - **Conta:** sem "Créditos"/"Pacote de minutos", sem "Recarregar carteira" e sem a linha "Cartões". "Carteira" só aparece com saldo (`Wallet.balanceCents` ou `minutesBalance` > 0) e o plano só com assinatura `active`; o grupo "Plano" some sem nenhum dos dois.
 - **Carteira** (`/account/wallet`) e **Meu plano** (`/account/subscriptions`): só leitura (saldo e extrato; assinatura ativa e anteriores), sem recarga, pacotes, assinar ou cancelar, com o aviso `Key('read-only-counter-notice')` "Fale com o galpão para usar ou cancelar".
@@ -417,7 +420,9 @@ O contrato e o pagamento são feitos no balcão do galpão. Os endpoints de cart
 
 ## Correções do QA exploratório (Task 13)
 
-Testes em `test/qa_cliente_test.dart` (100% e 200% de fonte), mais `card_form_sheet_test.dart`, `home_parity_test.dart` e `packages/volti_flutter/test/segmented_badge_test.dart`.
+> Histórico: o que esta seção diz sobre valores, recibo, débito, carteira, plano, cartão, tarifa ou período foi substituído por "App sem valores nem pagamento (2026-12-21)".
+
+Testes em `test/qa_cliente_test.dart` (100% e 200% de fonte), mais `home_parity_test.dart` e `packages/volti_flutter/test/segmented_badge_test.dart`.
 
 - **Tarifa da corrida:** o card "Tarifa" lê o preço unitário da linha `time` do `breakdown` do aluguel (o preço congelado na largada, o mesmo da cobrança, inclusive o preço do modelo no plano por minuto). Sem `breakdown`, cai no preço do plano.
 - **Cupom no resumo da retirada:** saiu com a pré-reserva no balcão (cupom não vale no balcão nesta fase).

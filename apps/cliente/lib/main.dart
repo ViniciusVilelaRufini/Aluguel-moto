@@ -15,23 +15,21 @@ import 'core/crash_reporting.dart';
 import 'core/app_channel.dart';
 import 'core/map_tiles.dart';
 import 'core/release_env.dart';
-import 'core/services.dart' show kMpPublicKey;
 
 /// `--dart-define=API_BASE_URL=http://10.0.2.2:3000` (ou o Prism em :4010).
 /// `--dart-define=AUTH_MODE=dev|cognito` (padrao dev; release sempre cognito). No modo cognito:
 /// `COGNITO_REGION`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN`,
-/// `COGNITO_REDIRECT_URI` (ver README). `MP_PUBLIC_KEY` (chave publica do Mercado Pago; obrigatoria em release).
+/// `COGNITO_REDIRECT_URI` (ver README).
 /// `SENTRY_DSN` (opcional): liga o relatorio de falhas em release/profile, sem dados pessoais.
 Future<void> main() => runWithCrashReporting(_start);
 
 Future<void> _start() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Release sem API_BASE_URL / SUPPORT_PHONE / MP_PUBLIC_KEY / COGNITO_* reais: falha aqui, com mensagem clara.
+  // Release sem API_BASE_URL / SUPPORT_PHONE / COGNITO_* reais: falha aqui, com mensagem clara.
   final envProblems = releaseEnvironmentProblems(
     isRelease: kReleaseMode,
     apiBaseUrl: const String.fromEnvironment('API_BASE_URL'),
     supportPhone: kSupportPhone,
-    mpPublicKey: kMpPublicKey,
     cognito: CognitoConfig.fromEnvironment(),
     channel: kAppChannel,
   );

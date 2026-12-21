@@ -36,8 +36,12 @@ void main() {
     expect(details('v1'), findsOneWidget);
     expect(t.widget<Text>(find.descendant(of: card('v1'), matching: find.byKey(const Key('pick-description')))).maxLines, isNull);
     expect(find.text(urbanaDesc), findsOneWidget);
-    for (final k in ['Categoria', 'Potência', 'Velocidade máxima', 'Bateria e autonomia', 'Preço por minuto', 'Taxa de desbloqueio', 'Código']) {
+    for (final k in ['Categoria', 'Potência', 'Velocidade máxima', 'Bateria e autonomia', 'Código']) {
       expect(find.descendant(of: details('v1'), matching: find.text(k)), findsOneWidget, reason: k);
+    }
+    // App sem valores (2026-12-21): sem preco nem taxa nos detalhes.
+    for (final k in ['Preço por minuto', 'Taxa de desbloqueio']) {
+      expect(find.text(k), findsNothing, reason: k);
     }
     expect(find.descendant(of: details('v1'), matching: find.text('1000 W')), findsOneWidget);
     expect(find.descendant(of: details('v1'), matching: find.text('32 km/h')), findsOneWidget);
@@ -85,7 +89,8 @@ void main() {
     await settle(t);
     expect(details('v1'), findsOneWidget);
     expect(node(), isSemantics(hasExpandedState: true, isExpanded: true));
-    expect(node().label, contains('Taxa de desbloqueio'));
+    expect(node().label, contains('Código'));
+    expect(node().label, isNot(contains('R\$')));
     node().owner!.performAction(
         node().id, SemanticsAction.customAction, node().getSemanticsData().customSemanticsActionIds!.firstWhere((i) => CustomSemanticsAction.getAction(i)!.label == 'Recolher'));
     await settle(t);

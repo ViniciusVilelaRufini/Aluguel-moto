@@ -2,7 +2,6 @@
 //   pnpm --filter @volti/contracts mock
 //   flutter test test/prism_smoke_test.dart --dart-define=PRISM_URL=http://localhost:4010
 import 'package:flutter_test/flutter_test.dart';
-import 'package:volti_api/volti_api.dart';
 import 'package:volti_cliente/core/backend.dart';
 import 'package:volti_flutter/volti_flutter.dart';
 
@@ -44,19 +43,9 @@ void main() {
     await step('currentReservation', b.currentReservation);
     await step('currentRental', b.currentRental);
     await step('plans', b.plans);
-    await step('coverages', b.coverages);
-    await step('quote', () => b.quote(PlanCode.minute, InsuranceCoverage.basic));
-    await step('cards', b.cards);
-    await step('wallet', b.wallet);
     await step('rentals', b.rentals);
     await step('receipt', () => b.receipt(id));
-    await step('subscriptions', b.subscriptions);
     await step('conversations', b.conversations);
-    await step('startRental', () => b.startRental(StartRentalRequest((r) => r
-      ..vehicleId = id
-      ..planCode = PlanCode.minute
-      ..coverage = InsuranceCoverage.basic
-      ..depositMethod = DepositMethod.card)));
     // ignore: avoid_print
     print('Prism OK: ${results.keys.join(', ')}');
   });

@@ -145,7 +145,7 @@ void main() {
     expect(find.text('Simula a equipe do galpão · só na versão de teste'), findsNothing);
   });
 
-  testWidgets('teste com reserva ativa: botao e legenda acima de "Cancelar (grátis)"', (t) async {
+  testWidgets('teste com reserva ativa: botao e legenda acima de "Cancelar pré-reserva"', (t) async {
     await _pump(t, _TestHandoverBackend()..current = _reservation(), AppChannel.beta);
     expect(find.byKey(button), findsOneWidget);
     expect(find.text('Retirar moto (teste)'), findsOneWidget);

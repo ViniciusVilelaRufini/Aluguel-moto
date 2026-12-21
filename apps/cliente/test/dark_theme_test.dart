@@ -8,7 +8,6 @@ import 'package:volti_cliente/core/services.dart';
 import 'package:volti_cliente/core/session.dart';
 import 'package:volti_cliente/core/widgets.dart';
 import 'package:volti_cliente/features/account/account_screen.dart';
-import 'package:volti_cliente/features/account/wallet_screen.dart';
 import 'package:volti_cliente/features/home/home_screen.dart';
 import 'package:volti_cliente/features/onboarding/welcome_hero.dart';
 import 'package:volti_flutter/volti_flutter.dart';
@@ -97,13 +96,6 @@ void main() {
           sessionProvider.overrideWith(() => FakeSession(session())),
         ],
       ));
-      await t.pumpAndSettle();
-      expect(_lightBackgrounds(t), isEmpty);
-    });
-
-    testWidgets('carteira', (t) async {
-      tallScreen(t);
-      await t.pumpWidget(testApp(const WalletScreen(), theme: VoltiTheme.dark(), overrides: [backendProvider.overrideWithValue(AccountBackend())]));
       await t.pumpAndSettle();
       expect(_lightBackgrounds(t), isEmpty);
     });

@@ -97,13 +97,6 @@ Widget _withMap(bool on, Widget child) =>
 
 void main() {
   group('geo (lote B)', () {
-    test('duracao no formato do design, sem km', () {
-      expect(durationLabel(734), '12 min 14 s');
-      expect(durationLabel(1500), '25 min');
-      expect(durationLabel(42), '42 s');
-      expect(durationLabel(3725), '1 h 02 min');
-    });
-
     test('zona que contem o ponto e zona mais proxima', () {
       final a = zoneAround(-23.56, -46.65, id: 'a');
       final b = zoneAround(-23.57, -46.66, id: 'b');
@@ -205,11 +198,11 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('estatistica Tarifa, legenda com plano e seguro; pausa mostra a tarifa reduzida e Destravar', (t) async {
+    testWidgets('legenda com plano e seguro, sem tarifa nem custo; pausa mostra Destravar', (t) async {
       await pumpRide(t);
-      expect(find.text('Tarifa'), findsOneWidget);
-      expect(find.text('R\$ 0,79/min'), findsOneWidget);
-      expect(find.text('Custo acumulado'), findsOneWidget);
+      expect(find.text('Tarifa'), findsNothing);
+      expect(find.textContaining('R\$'), findsNothing);
+      expect(find.text('Custo acumulado'), findsNothing);
       expect(find.text('Em corrida · Por minuto · Seguro básico'), findsOneWidget);
       expect(find.textContaining('km rodad'), findsNothing);
 
@@ -217,7 +210,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
       expect(backend.paused, isTrue);
-      expect(find.text('R\$ 0,20/min'), findsOneWidget, reason: 'na estatistica (o selo diz "Pausando…" enquanto a trava confirma)');
+      expect(find.textContaining('R\$'), findsNothing);
       expect(find.widgetWithText(VoltiButton, 'Destravar'), findsOneWidget);
       // Trava ainda pendente (rastreador so rele espera a moto parar): estado neutro.
       expect(find.text('Pausando… mantenha a moto parada · Por minuto · Seguro básico'), findsOneWidget);
@@ -433,7 +426,7 @@ void main() {
       expect(find.text('Pç. Oswaldo Cruz · você está dentro'), findsOneWidget);
       expect(find.text('Passo 1 de 2 · Foto'), findsOneWidget);
       expect(find.text('Fotografe a moto estacionada'), findsOneWidget);
-      expect(find.text('Parece que a moto está num ponto verde. Se estiver, dá para encerrar sem taxa.'), findsOneWidget);
+      expect(find.text('Parece que a moto está num ponto verde. Se estiver, dá para encerrar aqui.'), findsOneWidget);
 
       VoltiButton end() => t.widget<VoltiButton>(find.widgetWithText(VoltiButton, 'Travar e encerrar'));
       expect(end().onPressed, isNull);
@@ -450,13 +443,14 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('fora da zona: aviso da taxa, botao bloqueado e caminho pelo suporte', (t) async {
+    testWidgets('fora da zona: aviso sem taxa, botao bloqueado e caminho pelo suporte', (t) async {
       await pumpReturn(t, zones: [zoneAround(-23.60, -46.70)]);
       await t.tap(find.byType(PhotoCapture));
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('Fora dos pontos verdes'), findsWidgets);
-      expect(find.textContaining('só com o suporte, com taxa'), findsOneWidget);
+      expect(find.textContaining('só com o suporte'), findsWidgets);
+      expect(find.textContaining('taxa'), findsNothing);
       expect(t.widget<VoltiButton>(find.widgetWithText(VoltiButton, 'Travar e encerrar')).onPressed, isNull);
       expect(find.widgetWithText(VoltiButton, 'Falar com o suporte'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
@@ -533,7 +527,7 @@ void main() {
       await t.pumpWidget(testApp(const SummaryScreen(rentalId: 'r1'), overrides: [backendProvider.overrideWithValue(_ReceiptB())]));
       await t.pump();
       await t.pump(const Duration(seconds: 2));
-      await t.scrollUntilVisible(find.byKey(const Key('receipt-invoice')), 200, scrollable: find.byType(Scrollable).first);
+      await t.scrollUntilVisible(find.byKey(const Key('summary-finish')), 200, scrollable: find.byType(Scrollable).first);
       await t.pump(const Duration(seconds: 1));
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
@@ -541,49 +535,24 @@ void main() {
   });
 
   group('recibo', () {
-    testWidgets('header do design, duracao por extenso, linha Recibo e nota fiscal abre o PDF', (t) async {
+    testWidgets('header do design e avaliacao, sem duracao, valores, recibo nem nota fiscal', (t) async {
       tallScreen(t);
-      final opened = _Opened();
       await t.pumpWidget(testApp(const SummaryScreen(rentalId: 'r1'), overrides: [
         backendProvider.overrideWithValue(_ReceiptB()),
-        inAppUrlLauncherProvider.overrideWithValue((uri) async {
-          opened.uris.add(uri);
-          return true;
-        }),
       ]));
       await t.pump();
       await t.pump(const Duration(seconds: 2));
       expect(find.text('Corrida finalizada'), findsOneWidget);
-      expect(find.text('Moto travada. Caução liberada.'), findsOneWidget);
-      expect(find.text('25 min'), findsOneWidget);
-      expect(find.text('Seguro básico'), findsOneWidget);
+      expect(find.text('Moto travada.'), findsOneWidget);
+      expect(find.text('25 min'), findsNothing);
+      expect(find.textContaining('R\$'), findsNothing);
       expect(find.text('Como foi a moto e a viagem?'), findsOneWidget);
       expect(find.widgetWithText(VoltiButton, 'Concluir'), findsOneWidget);
-
-      final row = find.widgetWithText(ListRow, 'Recibo e nota fiscal');
-      expect(row, findsOneWidget);
-      expect(find.text('Cartão •••• 4821 · NFS-e 2026-77'), findsOneWidget);
-      await t.tap(row);
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 100));
-      expect(opened.uris.single.toString(), 'https://files.volti.app/r1.pdf?fresh=1');
+      expect(find.widgetWithText(ListRow, 'Recibo e nota fiscal'), findsNothing);
+      expect(find.textContaining('4821'), findsNothing);
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('PDF que nao abre mostra erro', (t) async {
-      tallScreen(t);
-      await t.pumpWidget(testApp(const SummaryScreen(rentalId: 'r1'), overrides: [
-        backendProvider.overrideWithValue(_ReceiptB()),
-        inAppUrlLauncherProvider.overrideWithValue((uri) async => throw Exception('sem app')),
-      ]));
-      await t.pump();
-      await t.pump(const Duration(seconds: 2));
-      await t.tap(find.widgetWithText(ListRow, 'Recibo e nota fiscal'));
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 300));
-      expect(find.text('Não foi possível abrir o recibo. Tente de novo.'), findsOneWidget);
-      await t.pumpWidget(const SizedBox());
-    });
   });
 
   test('SMS para o contato leva o texto no corpo', () {

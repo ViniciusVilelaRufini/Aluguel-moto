@@ -1456,6 +1456,14 @@ Motivo: na bancada (VLT-0059), "Pausar"/"Bloquear" terminavam "sem confirmação
 - **Decisão:** `rental_pause` vindo do sistema grava origem `customer` — a trava só repete o pedido do cliente. `customer` nunca rebaixa uma origem `staff`/`system` já gravada (`setLockOrigin` usa compare-and-set), então cerca, modo roubada e bloqueio da equipe continuam valendo.
 - **Teste:** `commands.service.spec.ts` ("bancada 2026-12-21").
 
+## 2026-12-21 · App do cliente sem valores nem pagamento (branch `feat/cliente-sem-valores`) · status: aplicada (sem mudança de contrato)
+
+- **Decisão do dono do produto:** o pagamento é feito no balcão, fora do app. O app do cliente (`apps/cliente`) não mostra preço, tarifa, custo, "Pausa sem custo", "Pago no balcão", resumo de preço, caução, taxa de troca, recibo/nota fiscal, contestação de cobrança, carteira, cartões, assinaturas, cupom nem valor de débito. Saíram as telas Carteira, Cartões (com o formulário do Mercado Pago e `MP_PUBLIC_KEY`), Assinaturas, o passo de cadastro "O pagamento é feito no galpão", o aviso de débito da home e as rotas `/account/wallet`, `/account/cards` e `/account/subscriptions`.
+- **Sem contagem de tempo do aluguel:** sem cronômetro (corrida e cartão da home), sem "Período até…" nem aviso de fim do período pré-pago, sem duração no resumo e no histórico. Ficaram só os prazos de logística: retirada da pré-reserva ("Retire até", contagem e tolerância), vaga da troca na estação, reenvio do SMS e os 60 s do "Você está bem?".
+- **Recusa por motivo financeiro** (`customer-delinquent`, `payment-*`, `debt-*`, `deposit-*`, `card-*`, `subscription-*`, `wallet-*`, `counter-*`, `coupon-invalid` ou texto com "R$") vira "Há uma pendência na sua conta. Fale com o balcão da Volti.", sem valor nem ação de pagamento; `Customer.delinquent` mostra o mesmo aviso na home. Push com o app aberto sobre valores e `rental.prepaid_ending` não viram aviso na tela.
+- **Contrato intacto:** nenhum fluxo do cliente envia campo de pagamento (a pré-reserva manda `vehicleId`, `depotId`, `pickupMode`, `pickupAt`; o contrato já ignora `planCode`, `coverage`, `depositMethod`, `cardId` e `couponCode`). API, contrato e painel não mudaram; os endpoints de pagamento seguem no contrato para o painel e o balcão.
+- **Push com o app fechado:** o `CounterPeriodReminderService` (API) agora manda "Lembrete Volti · Seu plano está perto do fim. Passe no galpão da Volti para renovar ou devolver a moto." — sem horário nem cobrança.
+
 ## 2026-12-21 · Trava só relé: frescor do corte 10 s na API e 11 s na ponte (branch `fix/trava-frescor-10s`) · status: aplicada (sem mudança de contrato)
 
 - **Problema (bancada 2026-12-21):** com a moto parada, o J16 manda posição a cada 5 s, mas cada uma chega à API com 7–8 s (o J16 entrega o fix já ~4,5 s atrás e o Traccar soma ~3 s). Com `RELAY_CUT_FRESH_MS` = 6 s (2026-12-16) nenhuma amostra servia: pausa e devolução terminavam `did_not_stop` com a moto parada.

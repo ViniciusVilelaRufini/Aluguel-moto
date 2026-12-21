@@ -168,14 +168,13 @@ void main() {
   });
 
   group('escolher moto', () {
-    testWidgets('lista do galpao sem distancia, com preco e categoria do modelo; continuar abre a pre-reserva', (t) async {
+    testWidgets('lista do galpao sem distancia nem preco, com categoria do modelo; continuar abre a pre-reserva', (t) async {
       phone(t);
       await pumpApp(t, GalpaoBackend(), initial: '/pick');
       expect(find.text('Escolha sua moto'), findsOneWidget);
       expect(find.text('VLT-001'), findsOneWidget);
       expect(find.text('Esportiva compacta'), findsOneWidget);
-      expect(find.text('R\$ 0,79/min'), findsWidgets);
-      expect(find.text('R\$ 0,99/min'), findsOneWidget);
+      expect(find.textContaining('R\$'), findsNothing);
       expect(find.textContaining(' m · '), findsNothing);
       expect(find.text('Volti Urbana · VLT-001'), findsOneWidget);
       await t.tap(find.byKey(const Key('pick-card-v2')));
@@ -341,7 +340,7 @@ void main() {
       expect(opened, isEmpty);
       await tapText(t, 'Como chegar');
       expect(opened, isNotEmpty);
-      await tapText(t, 'Cancelar (grátis)');
+      await tapText(t, 'Cancelar pré-reserva');
       // Confirmacao no dialogo.
       await t.tap(find.byKey(const Key('reservation-cancel-confirm')));
       await settle(t);
@@ -354,7 +353,7 @@ void main() {
       phone(t);
       final b = GalpaoBackend()..current = reservation(status: ReservationStatus.handover);
       await pumpApp(t, b, initial: '/reservation/res1');
-      expect(find.text('Cancelar (grátis)'), findsNothing);
+      expect(find.text('Cancelar pré-reserva'), findsNothing);
       expect(find.text('Sua moto está sendo preparada no galpão.'), findsOneWidget);
     });
 
@@ -364,7 +363,7 @@ void main() {
         ..current = reservation()
         ..cancelError = conflict('reservation-in-handover');
       await pumpApp(t, b, initial: '/reservation/res1');
-      await tapText(t, 'Cancelar (grátis)');
+      await tapText(t, 'Cancelar pré-reserva');
       await t.tap(find.byKey(const Key('reservation-cancel-confirm')));
       await settle(t);
       expect(find.text('Sua moto está sendo preparada no galpão.'), findsWidgets);

@@ -7,30 +7,11 @@ import '../../core/backend.dart';
 import '../../core/geo.dart';
 import '../onboarding/otp_flow.dart' show formatBrPhone;
 
-export '../plan/plan_common.dart' show walletProvider;
-
 // Providers compartilhados pelas telas da conta.
 
 final historyProvider = FutureProvider.autoDispose<List<Rental>>((ref) => ref.watch(backendProvider).rentals());
 
-final subscriptionsProvider =
-    FutureProvider.autoDispose<List<Subscription>>((ref) => ref.watch(backendProvider).subscriptions());
-
-final ledgerProvider = FutureProvider.autoDispose<List<WalletEntry>>((ref) => ref.watch(backendProvider).walletLedger());
-
-final disputesProvider = FutureProvider.autoDispose<List<Dispute>>((ref) => ref.watch(backendProvider).disputes());
-
 final claimsProvider = FutureProvider.autoDispose<List<Claim>>((ref) => ref.watch(backendProvider).claims());
-
-final accountCardsProvider = FutureProvider.autoDispose<List<PaymentCard>>((ref) => ref.watch(backendProvider).cards());
-
-/// Assinatura que vale agora (ativa e dentro do periodo), ou null.
-Subscription? activeSubscription(List<Subscription> list) {
-  for (final s in list) {
-    if (s.status == SubscriptionStatus.active || s.status == SubscriptionStatus.pastDue) return s;
-  }
-  return null;
-}
 
 /// "28/10" no horario de Sao Paulo.
 String formatDaySp(DateTime d) {

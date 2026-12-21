@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -13,10 +12,7 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:volti_api/volti_api.dart' show DevicePlatform;
 import 'package:volti_flutter/volti_flutter.dart';
 
-import '../features/payments/card_form_sheet.dart';
-import 'app_channel.dart';
 import 'backend.dart';
-import 'mercadopago_gateway.dart';
 import 'push_routing.dart';
 
 // ---------------------------------------------------------------------------
@@ -28,11 +24,9 @@ sealed class RealtimeEvent {
 }
 
 class RentalUpdated extends RealtimeEvent {
-  const RentalUpdated({required this.rentalId, required this.status, required this.elapsedSeconds, required this.costCents});
+  const RentalUpdated({required this.rentalId, required this.status});
   final String rentalId;
   final String status;
-  final int elapsedSeconds;
-  final int costCents;
 }
 
 class VehiclePositionEvent extends RealtimeEvent {
@@ -146,8 +140,6 @@ class SocketRealtimeService implements RealtimeService {
       _controller.add(RentalUpdated(
         rentalId: j['rentalId'] as String,
         status: j['status'] as String,
-        elapsedSeconds: (j['elapsedSeconds'] as num).toInt(),
-        costCents: (j['costCents'] as num).toInt(),
       ));
     });
     socket.on('vehicle.position', (d) {
@@ -426,60 +418,6 @@ class FirebasePushService implements PushService {
 }
 
 final pushServiceProvider = Provider<PushService>((ref) => FirebasePushService());
-
-// ---------------------------------------------------------------------------
-// Tokenizacao de cartao (nunca enviar numero de cartao a API)
-// ---------------------------------------------------------------------------
-
-abstract class CardTokenizer {
-  /// Coleta o cartao pelo SDK do gateway e devolve so o token. `null` se o cliente cancelou.
-  Future<String?> tokenize(BuildContext context);
-}
-
-/// Implementacao de desenvolvimento: devolve o token de teste do gateway falso (`PAYMENT_PROVIDER=fake`).
-/// So e usada fora de release ou no canal `beta`, sempre sem `MP_PUBLIC_KEY`. Nao coleta nem envia
-/// numero de cartao: devolve uma constante.
-class DevCardTokenizer implements CardTokenizer {
-  @override
-  Future<String?> tokenize(BuildContext context) async => kTestCardToken;
-}
-
-/// Token de teste do gateway falso (aprovado na hora) e o final do cartao que ele gera.
-/// Tambem usado pelo "Pagamento de teste" da retirada no canal `beta`.
-const kTestCardToken = 'tok_visa_4242';
-const kTestCardLast4 = '4242';
-
-/// Tokenizador real: abre o formulario de cartao e envia os dados DIRETO ao
-/// Mercado Pago (chave publica). So o token volta para o app e segue para a API.
-class MercadoPagoCardTokenizer implements CardTokenizer {
-  MercadoPagoCardTokenizer(this.gateway);
-  final MercadoPagoGateway gateway;
-
-  @override
-  Future<String?> tokenize(BuildContext context) => CardFormSheet.show(context, submit: gateway.createToken);
-}
-
-/// `--dart-define=MP_PUBLIC_KEY=TEST-...` (chave PUBLICA do Mercado Pago; nunca o access token).
-const kMpPublicKey = String.fromEnvironment('MP_PUBLIC_KEY');
-
-/// Com chave: tokenizador real. Sem chave: o de desenvolvimento; em release isso e
-/// erro de configuracao (o `main` ja barra antes), entao falha alto em vez de usar token falso.
-CardTokenizer selectCardTokenizer({
-  required String publicKey,
-  required bool isRelease,
-  AppChannel channel = AppChannel.store,
-  MercadoPagoGateway? gateway,
-}) {
-  final key = publicKey.trim();
-  if (key.isNotEmpty) return MercadoPagoCardTokenizer(gateway ?? MercadoPagoGateway(publicKey: key));
-  // Canal beta (TestFlight contra a API dev com PAYMENT_PROVIDER=fake): token de teste, nenhum dado de cartao.
-  if (isRelease && channel != AppChannel.beta) throw StateError('MP_PUBLIC_KEY ausente em release');
-  return DevCardTokenizer();
-}
-
-final cardTokenizerProvider = Provider<CardTokenizer>(
-  (ref) => selectCardTokenizer(publicKey: kMpPublicKey, isRelease: kReleaseMode, channel: ref.watch(appChannelProvider)),
-);
 
 // ---------------------------------------------------------------------------
 // Camera / galeria

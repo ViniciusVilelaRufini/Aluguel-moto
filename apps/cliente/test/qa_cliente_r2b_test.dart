@@ -1,6 +1,5 @@
 // Achados visuais e menores da rodada 2 do QA (Task 15, continuacao): cada um a 100% e a 200% de fonte.
 
-import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:built_collection/built_collection.dart';
@@ -14,7 +13,6 @@ import 'package:volti_api/volti_api.dart';
 import 'package:volti_cliente/core/backend.dart';
 import 'package:volti_cliente/core/clock.dart';
 import 'package:volti_cliente/core/geo.dart';
-import 'package:volti_cliente/core/launcher.dart';
 import 'package:volti_cliente/core/services.dart';
 import 'package:volti_cliente/core/session.dart';
 import 'package:volti_cliente/features/account/emergency_contact_screen.dart';
@@ -135,12 +133,6 @@ class _Stations extends HandoverBackend {
         ..open24h = true,
     ),
   ];
-}
-
-class _Slow extends GalpaoBackend {
-  final gate = Completer<List<PricingPlan>>();
-  @override
-  Future<List<PricingPlan>> plans() => gate.future;
 }
 
 void main() {
@@ -285,7 +277,6 @@ void main() {
           const SummaryScreen(rentalId: 'r1'),
           overrides: [
             backendProvider.overrideWithValue(_Receipt(const [])),
-            inAppUrlLauncherProvider.overrideWithValue((uri) async => throw Exception('sem app')),
           ],
         ),
       );
@@ -293,8 +284,12 @@ void main() {
       await t.pump(const Duration(seconds: 2));
       final finish = find.byKey(const Key('summary-finish'));
       expect(finish, findsOneWidget);
-      await t.scrollUntilVisible(find.widgetWithText(ListRow, 'Recibo e nota fiscal'), 200, scrollable: find.byType(Scrollable).first);
-      await t.tap(find.widgetWithText(ListRow, 'Recibo e nota fiscal'));
+      // Avaliacao que falha (o backend de teste nao implementa `rate`) mostra um toast.
+      await t.scrollUntilVisible(find.byTooltip('5 estrelas'), 200, scrollable: find.byType(Scrollable).first);
+      await t.tap(find.byTooltip('5 estrelas'));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.scrollUntilVisible(find.text('Enviar avaliação'), 200, scrollable: find.byType(Scrollable).first);
+      await t.tap(find.text('Enviar avaliação'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 500));
       final toast = find.byKey(const Key('volti-toast'));
@@ -406,20 +401,6 @@ void main() {
       await settle(t);
       expect(find.text('Foto da CNH'), findsOneWidget);
       expect(t.takeException(), isNull);
-    });
-
-    testWidgets('R2-13 precos de referencia: esqueleto visivel logo no primeiro quadro a $pct%', (t) async {
-      phone(t, scale: scale);
-      await t.pumpWidget(testApp(PickupScreen(selection: selection()), overrides: [
-        backendProvider.overrideWithValue(_Slow()),
-        sessionProvider.overrideWith(() => FakeSession(session())),
-        clockProvider.overrideWithValue(() => thu10),
-      ]));
-      await t.pump();
-      await t.scrollUntilVisible(find.byKey(const Key('pickup-reference-prices')), 200, scrollable: find.byType(Scrollable).first);
-      expect(find.descendant(of: find.byKey(const Key('pickup-reference-prices')), matching: find.byType(VoltiSkeleton)), findsOneWidget);
-      expect(t.takeException(), isNull);
-      await t.pumpWidget(const SizedBox());
     });
 
     testWidgets('R2-14 pre-reserva: icone de raio em "Retirar agora" a $pct%', (t) async {

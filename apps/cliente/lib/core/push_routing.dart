@@ -6,6 +6,22 @@ class PushPayload {
   final Map<String, String> data;
 }
 
+/// Tipos de push sobre valores, periodo pre-pago ou pagamento: o app do cliente nao mostra
+/// dinheiro nem prazo de cobranca (2026-12-21), entao nao viram aviso na tela.
+const _moneyPushTypes = {'rental.prepaid_ending'};
+const _moneyPushPrefixes = ['payment', 'debt', 'deposit', 'wallet', 'subscription', 'receipt', 'rental.receipt'];
+final _moneyText = RegExp(r'R\$|centavo|excedente|cobran|pagamento|cauç', caseSensitive: false);
+
+/// Texto do aviso na tela para um push recebido com o app aberto, ou `null` quando nao deve
+/// aparecer (sem texto, tipo sobre valores/pagamento ou texto com dinheiro).
+String? pushForegroundText(PushPayload m) {
+  final type = m.data['type'] ?? m.data['kind'] ?? '';
+  if (_moneyPushTypes.contains(type) || _moneyPushPrefixes.any(type.startsWith)) return null;
+  final text = [m.title, m.body].whereType<String>().where((t) => t.isNotEmpty).join(': ');
+  if (text.isEmpty || _moneyText.hasMatch(text)) return null;
+  return text;
+}
+
 final _safeId = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
 
 String? _id(Map<String, String> data, String key) {
@@ -32,7 +48,7 @@ String routeForPush(Map<String, String> data) {
       final reservation = _id(data, 'reservationId');
       return reservation == null ? '/home' : '/reservation/$reservation';
     case 'rental.updated':
-    // Aviso do fim do periodo pre-pago do balcao (1 h antes): abre a corrida com a faixa.
+    // Aviso do fim do periodo pre-pago do balcao (push do sistema): so abre a corrida (sem faixa).
     case 'rental.prepaid_ending':
     case 'rental':
     case 'ride':

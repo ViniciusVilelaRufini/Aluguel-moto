@@ -8,12 +8,10 @@ import 'package:volti_flutter/volti_flutter.dart';
 import '../../core/clock.dart';
 import '../../core/geo.dart';
 import '../../core/widgets.dart';
-import '../home/pending_payment_banner.dart';
 import 'account_common.dart';
-import 'requests_screen.dart';
 
-/// Historico e recibos. Com [pick], abre no modo "escolha a corrida" para
-/// contestar uma cobranca ou abrir sinistro.
+/// Historico de corridas (sem valores nem duracao: app sem valores, 2026-12-21).
+/// Com [pick], abre no modo "escolha a corrida" para abrir sinistro.
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key, this.pick = false});
   final bool pick;
@@ -41,16 +39,11 @@ class HistoryScreen extends ConsumerWidget {
             );
           }
           return VoltiRefresh(
-            onRefresh: () {
-              ref.invalidate(openDebtsProvider);
-              return ref.refresh(historyProvider.future);
-            },
+            onRefresh: () => ref.refresh(historyProvider.future),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(VoltiSpacing.screenGutter),
               children: [
-                // Valor em aberto: acertado no balcao do galpao (nada se paga no app).
-                if (!pick) const HistoryCounterDebtBanner(),
                 if (pick)
                   Padding(
                     padding: const EdgeInsets.only(bottom: VoltiSpacing.s12),
@@ -69,28 +62,26 @@ class HistoryScreen extends ConsumerWidget {
     );
   }
 
-  /// Placa no titulo e "03/11 21:59 · 1 h 28 min" embaixo (o titulo longo
-  /// quebrava no meio do separador). Em andamento: selo no lugar do valor parcial.
+  /// Placa no titulo e a data de inicio ("03/11 21:59") embaixo. Em andamento: selo.
   Widget _row(BuildContext context, Rental r, DateTime now) {
     final l = context.l;
     final ongoing = isRentalOngoing(r);
     return ListRow(
       title: r.vehicleCode,
       icon: LucideIcons.motorbike,
-      subtitle: '${formatShortDateTimeSp(r.startedAt, now)} · ${durationLabel(r.elapsedSeconds)}',
+      subtitle: formatShortDateTimeSp(r.startedAt, now),
       badge: ongoing ? VoltiBadge(l.rentalOngoingBadge, tone: VoltiBadgeTone.info, size: VoltiBadgeSize.sm) : null,
-      value: ongoing ? null : money(r.costCents),
       trailing: ListRowTrailing.chevron,
       onTap: () => RentalActionsSheet.show(context, r, pick: pick),
     );
   }
 }
 
-/// Aluguel ainda nao encerrado (ativo, pausado ou encerrando): sem recibo nem contestacao.
+/// Aluguel ainda nao encerrado (ativo, pausado ou encerrando): sem resumo nem sinistro.
 bool isRentalOngoing(Rental r) =>
     r.status == RentalStatus.active || r.status == RentalStatus.paused || r.status == RentalStatus.ending;
 
-/// Acoes de uma corrida: recibo (com trajeto, nota fiscal e avaliacao), contestar e sinistro.
+/// Acoes de uma corrida: resumo (trajeto e avaliacao) e sinistro.
 /// Corrida em andamento: so "Voltar a corrida".
 class RentalActionsSheet extends StatelessWidget {
   const RentalActionsSheet({super.key, required this.rental, required this.onAction, this.pick = false});
@@ -111,9 +102,6 @@ class RentalActionsSheet extends StatelessWidget {
         context.push('/summary/${r.id}');
       case 'claim':
         context.push('/account/claim/${r.id}');
-      case 'dispute':
-        final ok = await DisputeSheet.show(context, r.id);
-        if (ok == true && context.mounted) VoltiToast.show(context, context.l.disputeSent, tone: VoltiToastTone.success);
     }
   }
 
@@ -123,7 +111,7 @@ class RentalActionsSheet extends StatelessWidget {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Semantics(header: true, child: Text(rental.vehicleCode, style: VoltiTypography.heading)),
       const SizedBox(height: VoltiSpacing.s4),
-      Text('${formatDateTimeSp(rental.startedAt)} · ${durationLabel(rental.elapsedSeconds)} · ${money(rental.costCents)}', style: VoltiTypography.caption),
+      Text(formatDateTimeSp(rental.startedAt), style: VoltiTypography.caption),
       const SizedBox(height: VoltiSpacing.s16),
       if (isRentalOngoing(rental))
         VoltiButton(label: l.backToRide, icon: LucideIcons.motorbike, fullWidth: true, onPressed: () => onAction('ride'))
@@ -132,13 +120,6 @@ class RentalActionsSheet extends StatelessWidget {
         VoltiButton(label: l.viewReceipt, icon: LucideIcons.receipt, fullWidth: true, onPressed: () => onAction('receipt')),
         const SizedBox(height: 8),
       ],
-      VoltiButton(
-          label: l.disputeCharge,
-          icon: LucideIcons.fileText,
-          variant: VoltiButtonVariant.secondary,
-          fullWidth: true,
-          onPressed: () => onAction('dispute')),
-      const SizedBox(height: 8),
       VoltiButton(
           label: l.openClaim,
           icon: LucideIcons.shieldAlert,

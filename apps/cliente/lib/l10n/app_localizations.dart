@@ -154,17 +154,11 @@ abstract class AppLocalizations {
   /// **'Minha conta'**
   String get accountTitle;
 
-  /// No description provided for @accumulatedCost.
+  /// No description provided for @accountPendingNotice.
   ///
   /// In pt, this message translates to:
-  /// **'Custo acumulado'**
-  String get accumulatedCost;
-
-  /// No description provided for @addCard.
-  ///
-  /// In pt, this message translates to:
-  /// **'Adicionar cartão'**
-  String get addCard;
+  /// **'Há uma pendência na sua conta. Fale com o balcão da Volti.'**
+  String get accountPendingNotice;
 
   /// No description provided for @adultOnly.
   ///
@@ -334,24 +328,6 @@ abstract class AppLocalizations {
   /// **'Entrar com e-mail'**
   String get continueWithEmail;
 
-  /// No description provided for @coupon.
-  ///
-  /// In pt, this message translates to:
-  /// **'Cupom'**
-  String get coupon;
-
-  /// No description provided for @couponApplied.
-  ///
-  /// In pt, this message translates to:
-  /// **'Cupom aplicado'**
-  String get couponApplied;
-
-  /// No description provided for @couponHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'Código do cupom'**
-  String get couponHint;
-
   /// No description provided for @coverage.
   ///
   /// In pt, this message translates to:
@@ -391,7 +367,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountText.
   ///
   /// In pt, this message translates to:
-  /// **'Seus dados pessoais serão apagados. Aluguéis e pagamentos podem ser mantidos pelo prazo legal.'**
+  /// **'Seus dados pessoais serão apagados. O histórico de aluguéis pode ser mantido pelo prazo legal.'**
   String get deleteAccountText;
 
   /// No description provided for @deleteAccountTitle.
@@ -399,12 +375,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Excluir conta?'**
   String get deleteAccountTitle;
-
-  /// No description provided for @deposit.
-  ///
-  /// In pt, this message translates to:
-  /// **'Caução'**
-  String get deposit;
 
   /// No description provided for @pickupWhenLine.
   ///
@@ -417,36 +387,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{weekday} {date} às {time}'**
   String pickupWhenValue(String weekday, String date, String time);
-
-  /// No description provided for @depositHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'A caução cobre o valor da corrida; o que sobrar volta para você.'**
-  String get depositHint;
-
-  /// No description provided for @disputeCharge.
-  ///
-  /// In pt, this message translates to:
-  /// **'Contestar cobrança'**
-  String get disputeCharge;
-
-  /// No description provided for @disputeHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'Explique o motivo da contestação'**
-  String get disputeHint;
-
-  /// No description provided for @disputeSent.
-  ///
-  /// In pt, this message translates to:
-  /// **'Contestação enviada'**
-  String get disputeSent;
-
-  /// No description provided for @disputeTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Contestar cobrança'**
-  String get disputeTitle;
 
   /// No description provided for @documentPhoto.
   ///
@@ -484,12 +424,6 @@ abstract class AppLocalizations {
   /// **'Frente, sem reflexo'**
   String get documentPhotoHint;
 
-  /// No description provided for @duration.
-  ///
-  /// In pt, this message translates to:
-  /// **'Duração'**
-  String get duration;
-
   /// No description provided for @email.
   ///
   /// In pt, this message translates to:
@@ -499,7 +433,7 @@ abstract class AppLocalizations {
   /// No description provided for @endRideText.
   ///
   /// In pt, this message translates to:
-  /// **'A moto será travada. Você paga só pelos minutos usados.'**
+  /// **'A moto será travada e a corrida, encerrada.'**
   String get endRideText;
 
   /// No description provided for @endRideTitle.
@@ -520,120 +454,6 @@ abstract class AppLocalizations {
   /// **'Sem conexão com a internet. Confira sua rede e tente de novo.'**
   String get errorNetwork;
 
-  /// No description provided for @cardFormTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Novo cartão'**
-  String get cardFormTitle;
-
-  /// No description provided for @cardFormHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'Os dados vão direto ao Mercado Pago. A Volti guarda só um código do cartão.'**
-  String get cardFormHint;
-
-  /// No description provided for @cardNumber.
-  ///
-  /// In pt, this message translates to:
-  /// **'Número do cartão'**
-  String get cardNumber;
-
-  /// No description provided for @cardHolder.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nome no cartão'**
-  String get cardHolder;
-
-  /// No description provided for @cardExpiry.
-  ///
-  /// In pt, this message translates to:
-  /// **'Validade (MM/AA)'**
-  String get cardExpiry;
-
-  /// No description provided for @cardExpiryHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'MM/AA'**
-  String get cardExpiryHint;
-
-  /// No description provided for @cardCvv.
-  ///
-  /// In pt, this message translates to:
-  /// **'CVV'**
-  String get cardCvv;
-
-  /// No description provided for @cardHolderCpf.
-  ///
-  /// In pt, this message translates to:
-  /// **'CPF do titular'**
-  String get cardHolderCpf;
-
-  /// No description provided for @cardSave.
-  ///
-  /// In pt, this message translates to:
-  /// **'Salvar cartão'**
-  String get cardSave;
-
-  /// No description provided for @cardNumberInvalid.
-  ///
-  /// In pt, this message translates to:
-  /// **'Número de cartão inválido. Confira os dígitos.'**
-  String get cardNumberInvalid;
-
-  /// No description provided for @cardExpiryInvalid.
-  ///
-  /// In pt, this message translates to:
-  /// **'Data inválida'**
-  String get cardExpiryInvalid;
-
-  /// No description provided for @cardErrorInvalidCard.
-  ///
-  /// In pt, this message translates to:
-  /// **'Cartão inválido. Confira o número.'**
-  String get cardErrorInvalidCard;
-
-  /// No description provided for @cardErrorInvalidCvv.
-  ///
-  /// In pt, this message translates to:
-  /// **'CVV inválido. Confira o código de segurança.'**
-  String get cardErrorInvalidCvv;
-
-  /// No description provided for @cardErrorInvalidExpiry.
-  ///
-  /// In pt, this message translates to:
-  /// **'Validade inválida. Confira o mês e o ano.'**
-  String get cardErrorInvalidExpiry;
-
-  /// No description provided for @cardErrorInvalidHolder.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nome do titular inválido. Use o nome como está no cartão.'**
-  String get cardErrorInvalidHolder;
-
-  /// No description provided for @cardErrorInvalidDocument.
-  ///
-  /// In pt, this message translates to:
-  /// **'CPF do titular inválido.'**
-  String get cardErrorInvalidDocument;
-
-  /// No description provided for @cardErrorTimeout.
-  ///
-  /// In pt, this message translates to:
-  /// **'O Mercado Pago demorou para responder. Tente de novo.'**
-  String get cardErrorTimeout;
-
-  /// No description provided for @cardErrorUnavailable.
-  ///
-  /// In pt, this message translates to:
-  /// **'O Mercado Pago está indisponível agora. Tente em instantes.'**
-  String get cardErrorUnavailable;
-
-  /// No description provided for @cardErrorGeneric.
-  ///
-  /// In pt, this message translates to:
-  /// **'Não foi possível validar o cartão. Tente de novo.'**
-  String get cardErrorGeneric;
-
   /// No description provided for @errorUnauthorized.
   ///
   /// In pt, this message translates to:
@@ -645,12 +465,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Exportar meus dados'**
   String get exportData;
-
-  /// No description provided for @fees.
-  ///
-  /// In pt, this message translates to:
-  /// **'Taxas'**
-  String get fees;
 
   /// No description provided for @fullName.
   ///
@@ -759,12 +573,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Estou bem'**
   String get imFine;
-
-  /// No description provided for @included.
-  ///
-  /// In pt, this message translates to:
-  /// **'Incluído'**
-  String get included;
 
   /// No description provided for @insurance.
   ///
@@ -898,12 +706,6 @@ abstract class AppLocalizations {
   /// **'Mensagem'**
   String get message;
 
-  /// No description provided for @myPlan.
-  ///
-  /// In pt, this message translates to:
-  /// **'Meu plano'**
-  String get myPlan;
-
   /// No description provided for @needHelp.
   ///
   /// In pt, this message translates to:
@@ -940,29 +742,11 @@ abstract class AppLocalizations {
   /// **'Pausada'**
   String get pausedBadge;
 
-  /// No description provided for @payAndUnlock.
-  ///
-  /// In pt, this message translates to:
-  /// **'Confirmar e destravar'**
-  String get payAndUnlock;
-
-  /// No description provided for @planMonthly.
-  ///
-  /// In pt, this message translates to:
-  /// **'Plano mensal'**
-  String get planMonthly;
-
   /// No description provided for @planTitle.
   ///
   /// In pt, this message translates to:
   /// **'Escolha seu plano'**
   String get planTitle;
-
-  /// No description provided for @planWeekly.
-  ///
-  /// In pt, this message translates to:
-  /// **'Plano semanal'**
-  String get planWeekly;
 
   /// No description provided for @privacy.
   ///
@@ -1027,7 +811,7 @@ abstract class AppLocalizations {
   /// No description provided for @receiptAfterRideEnds.
   ///
   /// In pt, this message translates to:
-  /// **'O recibo fica disponível quando a corrida terminar.'**
+  /// **'O resumo fica disponível quando a corrida terminar.'**
   String get receiptAfterRideEnds;
 
   /// No description provided for @reportProblem.
@@ -1177,7 +961,7 @@ abstract class AppLocalizations {
   /// No description provided for @summaryTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Recibo'**
+  /// **'Resumo da corrida'**
   String get summaryTitle;
 
   /// No description provided for @support.
@@ -1197,12 +981,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Obrigado pela avaliação'**
   String get thanksRating;
-
-  /// No description provided for @total.
-  ///
-  /// In pt, this message translates to:
-  /// **'Total'**
-  String get total;
 
   /// No description provided for @trackingNotificationText.
   ///
@@ -1231,7 +1009,7 @@ abstract class AppLocalizations {
   /// No description provided for @viewReceipt.
   ///
   /// In pt, this message translates to:
-  /// **'Ver recibo'**
+  /// **'Ver resumo'**
   String get viewReceipt;
 
   /// No description provided for @waitingLock.
@@ -1245,18 +1023,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Deixe a moto parada, em lugar aberto. O GPS da moto confirma a parada antes de travar.'**
   String get waitingLockText;
-
-  /// No description provided for @wallet.
-  ///
-  /// In pt, this message translates to:
-  /// **'Carteira'**
-  String get wallet;
-
-  /// No description provided for @walletBalanceTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Saldo'**
-  String get walletBalanceTitle;
 
   /// No description provided for @welcomeSubtitle.
   ///
@@ -1282,41 +1048,11 @@ abstract class AppLocalizations {
   /// **'Retire em'**
   String get pickupAtLabel;
 
-  /// No description provided for @cardCvvInvalid.
-  ///
-  /// In pt, this message translates to:
-  /// **'CVV com 3 ou 4 dígitos'**
-  String get cardCvvInvalid;
-
   /// No description provided for @zoneNotice.
   ///
   /// In pt, this message translates to:
   /// **'Aviso de zona'**
   String get zoneNotice;
-
-  /// No description provided for @minutesBalance.
-  ///
-  /// In pt, this message translates to:
-  /// **'{minutes} min'**
-  String minutesBalance(int minutes);
-
-  /// No description provided for @perUnit.
-  ///
-  /// In pt, this message translates to:
-  /// **'por {unit}'**
-  String perUnit(String unit);
-
-  /// No description provided for @pixText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pague {amount} para confirmar a reserva. A moto é liberada na entrega, no galpão, e a caução cobre o valor da corrida; o que sobrar volta para você.'**
-  String pixText(String amount);
-
-  /// No description provided for @receiptNumber.
-  ///
-  /// In pt, this message translates to:
-  /// **'Recibo {number}'**
-  String receiptNumber(String number);
 
   /// No description provided for @reservationRemaining.
   ///
@@ -1348,12 +1084,6 @@ abstract class AppLocalizations {
   /// **'Passo {n} de {total}'**
   String stepOf(int n, int total);
 
-  /// No description provided for @unlockFee.
-  ///
-  /// In pt, this message translates to:
-  /// **'Taxa de desbloqueio {fee}'**
-  String unlockFee(String fee);
-
   /// No description provided for @unreadMessages.
   ///
   /// In pt, this message translates to:
@@ -1375,7 +1105,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockNotConfirmedText.
   ///
   /// In pt, this message translates to:
-  /// **'A moto ainda não confirmou que travou. Deixe-a parada e tente encerrar de novo, volte para a corrida ou fale com o suporte para não ser cobrado a mais.'**
+  /// **'A moto ainda não confirmou que travou. Deixe-a parada e tente encerrar de novo, volte para a corrida ou fale com o suporte.'**
   String get lockNotConfirmedText;
 
   /// No description provided for @contactSupport.
@@ -1456,47 +1186,11 @@ abstract class AppLocalizations {
   /// **'Ligar para o suporte ou compartilhar sua localização'**
   String get sosHint;
 
-  /// No description provided for @unitMinute.
-  ///
-  /// In pt, this message translates to:
-  /// **'minuto'**
-  String get unitMinute;
-
-  /// No description provided for @unitHour.
-  ///
-  /// In pt, this message translates to:
-  /// **'hora'**
-  String get unitHour;
-
-  /// No description provided for @unitDay.
-  ///
-  /// In pt, this message translates to:
-  /// **'dia'**
-  String get unitDay;
-
-  /// No description provided for @unitWeek.
-  ///
-  /// In pt, this message translates to:
-  /// **'semana'**
-  String get unitWeek;
-
-  /// No description provided for @unitMonth.
-  ///
-  /// In pt, this message translates to:
-  /// **'mês'**
-  String get unitMonth;
-
   /// No description provided for @realtimeOfflineText.
   ///
   /// In pt, this message translates to:
-  /// **'O tempo e o custo seguem contando. Estamos reconectando.'**
+  /// **'A corrida continua. Estamos reconectando.'**
   String get realtimeOfflineText;
-
-  /// No description provided for @subscriptionsEmpty.
-  ///
-  /// In pt, this message translates to:
-  /// **'Você ainda não tem plano semanal ou mensal.'**
-  String get subscriptionsEmpty;
 
   /// No description provided for @pickTitle.
   ///
@@ -1528,12 +1222,6 @@ abstract class AppLocalizations {
   /// **'autonomia de cerca de {km} quilômetros'**
   String rangeSemantics(int km);
 
-  /// No description provided for @priceSemantics.
-  ///
-  /// In pt, this message translates to:
-  /// **'{price} por minuto'**
-  String priceSemantics(String price);
-
   /// No description provided for @blockKycPending.
   ///
   /// In pt, this message translates to:
@@ -1549,7 +1237,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockDelinquent.
   ///
   /// In pt, this message translates to:
-  /// **'Há um pagamento pendente. Regularize para reservar.'**
+  /// **'Há uma pendência na sua conta. Fale com o balcão da Volti.'**
   String get blockDelinquent;
 
   /// No description provided for @blockActiveReservation.
@@ -1594,18 +1282,6 @@ abstract class AppLocalizations {
   /// **'Diária, semanal e mensal são contratados no balcão, com o contrato.'**
   String get promoPassText;
 
-  /// No description provided for @promoFirstRideTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'1ª corrida grátis'**
-  String get promoFirstRideTitle;
-
-  /// No description provided for @promoFirstRideText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Até 15 minutos'**
-  String get promoFirstRideText;
-
   /// No description provided for @nearYou.
   ///
   /// In pt, this message translates to:
@@ -1617,12 +1293,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'bateria {pct} por cento'**
   String batterySemantics(int pct);
-
-  /// No description provided for @fareLabel.
-  ///
-  /// In pt, this message translates to:
-  /// **'Tarifa'**
-  String get fareLabel;
 
   /// No description provided for @coverageBasicLong.
   ///
@@ -1747,7 +1417,7 @@ abstract class AppLocalizations {
   /// No description provided for @returnZoneRule.
   ///
   /// In pt, this message translates to:
-  /// **'Fora dos pontos verdes não é possível encerrar sem taxa.'**
+  /// **'Fora dos pontos verdes não é possível encerrar pelo app.'**
   String get returnZoneRule;
 
   /// No description provided for @returnTestEnd.
@@ -1765,7 +1435,7 @@ abstract class AppLocalizations {
   /// No description provided for @returnOutsideBlocked.
   ///
   /// In pt, this message translates to:
-  /// **'Leve a moto até uma área verde do mapa para encerrar. Fora dela, encerrar só com o suporte, com taxa.'**
+  /// **'Leve a moto até uma área verde do mapa para encerrar. Fora dela, encerrar só com o suporte.'**
   String get returnOutsideBlocked;
 
   /// No description provided for @lockAndEnd.
@@ -1795,32 +1465,8 @@ abstract class AppLocalizations {
   /// No description provided for @rideFinishedText.
   ///
   /// In pt, this message translates to:
-  /// **'Moto travada. Caução liberada.'**
+  /// **'Moto travada.'**
   String get rideFinishedText;
-
-  /// No description provided for @receiptAndInvoice.
-  ///
-  /// In pt, this message translates to:
-  /// **'Recibo e nota fiscal'**
-  String get receiptAndInvoice;
-
-  /// No description provided for @paidWithPix.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pix'**
-  String get paidWithPix;
-
-  /// No description provided for @paidWithWallet.
-  ///
-  /// In pt, this message translates to:
-  /// **'Carteira Volti'**
-  String get paidWithWallet;
-
-  /// No description provided for @receiptPdfPending.
-  ///
-  /// In pt, this message translates to:
-  /// **'O PDF fica pronto em instantes.'**
-  String get receiptPdfPending;
 
   /// No description provided for @rateRideTrip.
   ///
@@ -1839,30 +1485,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Concluir'**
   String get finishSummary;
-
-  /// No description provided for @farePerMinute.
-  ///
-  /// In pt, this message translates to:
-  /// **'{price}/min'**
-  String farePerMinute(String price);
-
-  /// No description provided for @farePerHour.
-  ///
-  /// In pt, this message translates to:
-  /// **'{price}/h'**
-  String farePerHour(String price);
-
-  /// No description provided for @farePerDay.
-  ///
-  /// In pt, this message translates to:
-  /// **'{price}/dia'**
-  String farePerDay(String price);
-
-  /// No description provided for @pausedFareSemantics.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pausada, {price}'**
-  String pausedFareSemantics(String price);
 
   /// No description provided for @zoneTitle.
   ///
@@ -1893,24 +1515,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Mapa com {count} pontos de devolução'**
   String returnZonesMap(int count);
-
-  /// No description provided for @paidWithCard.
-  ///
-  /// In pt, this message translates to:
-  /// **'Cartão •••• {last4}'**
-  String paidWithCard(String last4);
-
-  /// No description provided for @invoiceNumberLabel.
-  ///
-  /// In pt, this message translates to:
-  /// **'NFS-e {number}'**
-  String invoiceNumberLabel(String number);
-
-  /// No description provided for @receiptOpenError.
-  ///
-  /// In pt, this message translates to:
-  /// **'Não foi possível abrir o recibo. Tente de novo.'**
-  String get receiptOpenError;
 
   /// No description provided for @shareLocationMessageTimed.
   ///
@@ -2098,30 +1702,6 @@ abstract class AppLocalizations {
   /// **'Consentimentos e privacidade'**
   String get consentsRow;
 
-  /// No description provided for @disputeDetailsLabel.
-  ///
-  /// In pt, this message translates to:
-  /// **'Detalhes (opcional)'**
-  String get disputeDetailsLabel;
-
-  /// No description provided for @disputeOrClaim.
-  ///
-  /// In pt, this message translates to:
-  /// **'Contestar cobrança / sinistro'**
-  String get disputeOrClaim;
-
-  /// No description provided for @disputeReasonLabel.
-  ///
-  /// In pt, this message translates to:
-  /// **'Motivo'**
-  String get disputeReasonLabel;
-
-  /// No description provided for @disputeRefund.
-  ///
-  /// In pt, this message translates to:
-  /// **'Estorno de {amount}'**
-  String disputeRefund(String amount);
-
   /// No description provided for @downloadMyData.
   ///
   /// In pt, this message translates to:
@@ -2200,12 +1780,6 @@ abstract class AppLocalizations {
   /// **'Ajuda'**
   String get groupHelp;
 
-  /// No description provided for @groupPlan.
-  ///
-  /// In pt, this message translates to:
-  /// **'Plano'**
-  String get groupPlan;
-
   /// No description provided for @groupPrivacy.
   ///
   /// In pt, this message translates to:
@@ -2227,20 +1801,8 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaq1Text.
   ///
   /// In pt, this message translates to:
-  /// **'Escolha uma moto na lista ou no mapa, o plano e o seguro e reserve. Mostre o QR da reserva no galpão para retirar a moto, confira as fotos e o estado dela e toque em Aceitar e destravar.'**
+  /// **'Escolha uma moto na lista e pré-reserve. Mostre o QR da reserva no galpão para retirar a moto (plano, seguro e contrato são feitos no balcão), confira as fotos e o estado dela e toque em Aceitar e destravar.'**
   String get helpFaq1Text;
-
-  /// No description provided for @helpFaq2Title.
-  ///
-  /// In pt, this message translates to:
-  /// **'O que é a caução?'**
-  String get helpFaq2Title;
-
-  /// No description provided for @helpFaq2Text.
-  ///
-  /// In pt, this message translates to:
-  /// **'Uma pré-autorização no cartão ou um depósito via Pix feito antes de destravar. Ela cobre o valor da corrida; o que sobrar volta para você.'**
-  String get helpFaq2Text;
 
   /// No description provided for @helpFaq3Title.
   ///
@@ -2254,18 +1816,6 @@ abstract class AppLocalizations {
   /// **'Devolva a moto no galpão, onde o operador confere a entrega, ou pare dentro de um ponto de devolução (área verde no mapa), fotografe a moto estacionada e toque em Travar e encerrar. Se a bateria estiver baixa, troque-a por QR numa estação, durante a corrida, em Trocar bateria.'**
   String get helpFaq3Text;
 
-  /// No description provided for @helpFaq4Title.
-  ///
-  /// In pt, this message translates to:
-  /// **'Como uso a carteira e os pacotes?'**
-  String get helpFaq4Title;
-
-  /// No description provided for @helpFaq4Text.
-  ///
-  /// In pt, this message translates to:
-  /// **'Recarregue a carteira com Pix ou compre um pacote de minutos em Conta. O saldo é usado nas próximas corridas.'**
-  String get helpFaq4Text;
-
   /// No description provided for @helpFaq5Title.
   ///
   /// In pt, this message translates to:
@@ -2275,7 +1825,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpFaq5Text.
   ///
   /// In pt, this message translates to:
-  /// **'Durante a corrida, toque em SOS. Depois, abra um sinistro em Conta > Contestar cobrança / sinistro, com fotos e o boletim de ocorrência.'**
+  /// **'Durante a corrida, toque em SOS. Depois, abra um sinistro em Conta > Sinistros, com fotos e o boletim de ocorrência.'**
   String get helpFaq5Text;
 
   /// No description provided for @helpStillNeed.
@@ -2287,7 +1837,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyPickHint.
   ///
   /// In pt, this message translates to:
-  /// **'Escolha a corrida que você quer contestar ou para a qual quer abrir um sinistro.'**
+  /// **'Escolha a corrida para a qual quer abrir um sinistro.'**
   String get historyPickHint;
 
   /// No description provided for @historyPickTitle.
@@ -2299,7 +1849,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Histórico e recibos'**
+  /// **'Histórico de corridas'**
   String get historyTitle;
 
   /// No description provided for @kycNotVerified.
@@ -2313,12 +1863,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Verificada'**
   String get kycVerified;
-
-  /// No description provided for @minutesDelta.
-  ///
-  /// In pt, this message translates to:
-  /// **'{minutes} min'**
-  String minutesDelta(int minutes);
 
   /// No description provided for @remove.
   ///
@@ -2338,28 +1882,16 @@ abstract class AppLocalizations {
   /// **'Nenhum sinistro aberto.'**
   String get requestsClaimsEmpty;
 
-  /// No description provided for @requestsDisputes.
-  ///
-  /// In pt, this message translates to:
-  /// **'Contestações'**
-  String get requestsDisputes;
-
-  /// No description provided for @requestsDisputesEmpty.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nenhuma contestação aberta.'**
-  String get requestsDisputesEmpty;
-
   /// No description provided for @requestsNew.
   ///
   /// In pt, this message translates to:
-  /// **'Nova contestação ou sinistro'**
+  /// **'Novo sinistro'**
   String get requestsNew;
 
   /// No description provided for @requestsTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Contestações e sinistros'**
+  /// **'Sinistros'**
   String get requestsTitle;
 
   /// No description provided for @retryShort.
@@ -2374,28 +1906,16 @@ abstract class AppLocalizations {
   /// **'Salvar'**
   String get save;
 
-  /// No description provided for @statusAccepted.
-  ///
-  /// In pt, this message translates to:
-  /// **'Aceita'**
-  String get statusAccepted;
-
   /// No description provided for @statusApproved.
   ///
   /// In pt, this message translates to:
   /// **'Aprovado'**
   String get statusApproved;
 
-  /// No description provided for @statusOpen.
-  ///
-  /// In pt, this message translates to:
-  /// **'Aberta'**
-  String get statusOpen;
-
   /// No description provided for @statusPaid.
   ///
   /// In pt, this message translates to:
-  /// **'Pago'**
+  /// **'Concluído'**
   String get statusPaid;
 
   /// No description provided for @statusRejected.
@@ -2416,60 +1936,6 @@ abstract class AppLocalizations {
   /// **'Em análise'**
   String get statusUnderReview;
 
-  /// No description provided for @subscriptionActive.
-  ///
-  /// In pt, this message translates to:
-  /// **'Ativo'**
-  String get subscriptionActive;
-
-  /// No description provided for @subscriptionBenefit.
-  ///
-  /// In pt, this message translates to:
-  /// **'Corridas no plano não cobram tempo, só seguro e taxas'**
-  String get subscriptionBenefit;
-
-  /// No description provided for @subscriptionEndedOn.
-  ///
-  /// In pt, this message translates to:
-  /// **'Terminou em {date}'**
-  String subscriptionEndedOn(String date);
-
-  /// No description provided for @subscriptionEndingBadge.
-  ///
-  /// In pt, this message translates to:
-  /// **'Termina'**
-  String get subscriptionEndingBadge;
-
-  /// No description provided for @subscriptionEndingText.
-  ///
-  /// In pt, this message translates to:
-  /// **'A renovação foi cancelada. O plano vale até {date}.'**
-  String subscriptionEndingText(String date);
-
-  /// No description provided for @subscriptionEndsOn.
-  ///
-  /// In pt, this message translates to:
-  /// **'Termina em {date}'**
-  String subscriptionEndsOn(String date);
-
-  /// No description provided for @subscriptionValidUntil.
-  ///
-  /// In pt, this message translates to:
-  /// **'Válido até {date}'**
-  String subscriptionValidUntil(String date);
-
-  /// No description provided for @subscriptionPastDue.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pagamento pendente'**
-  String get subscriptionPastDue;
-
-  /// No description provided for @subscriptionsPast.
-  ///
-  /// In pt, this message translates to:
-  /// **'Planos anteriores'**
-  String get subscriptionsPast;
-
   /// No description provided for @supportChat.
   ///
   /// In pt, this message translates to:
@@ -2487,18 +1953,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Regras de trânsito'**
   String get trafficRulesTitle;
-
-  /// No description provided for @walletLedgerEmpty.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nenhum lançamento ainda.'**
-  String get walletLedgerEmpty;
-
-  /// No description provided for @walletLedgerTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Extrato'**
-  String get walletLedgerTitle;
 
   /// No description provided for @emergencyConsentLabel.
   ///
@@ -2722,60 +2176,6 @@ abstract class AppLocalizations {
   /// **'Documentos já enviados para análise.'**
   String get docsAlreadySent;
 
-  /// No description provided for @payTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'O pagamento é feito no galpão'**
-  String get payTitle;
-
-  /// No description provided for @paySubtitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nada é pago pelo app. Você acerta tudo no balcão do galpão, na retirada da moto.'**
-  String get paySubtitle;
-
-  /// No description provided for @payCounterContractTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Contrato'**
-  String get payCounterContractTitle;
-
-  /// No description provided for @payCounterContractText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Você assina o contrato de locação no balcão.'**
-  String get payCounterContractText;
-
-  /// No description provided for @payCounterPlanTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Plano'**
-  String get payCounterPlanTitle;
-
-  /// No description provided for @payCounterPlanText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Escolha o plano no balcão: diária, semanal ou mensal.'**
-  String get payCounterPlanText;
-
-  /// No description provided for @payCounterPaymentTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pagamento'**
-  String get payCounterPaymentTitle;
-
-  /// No description provided for @payCounterPaymentText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pague o plano (e a caução, quando houver) no balcão: maquininha, Pix ou dinheiro.'**
-  String get payCounterPaymentText;
-
-  /// No description provided for @payFinish.
-  ///
-  /// In pt, this message translates to:
-  /// **'Concluir cadastro'**
-  String get payFinish;
-
   /// No description provided for @onboardingSentToast.
   ///
   /// In pt, this message translates to:
@@ -2817,42 +2217,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Tentando reconectar. Algumas ações podem falhar.'**
   String get offlineText;
-
-  /// No description provided for @perUnitShort.
-  ///
-  /// In pt, this message translates to:
-  /// **'/{unit}'**
-  String perUnitShort(String unit);
-
-  /// No description provided for @unitMinuteShort.
-  ///
-  /// In pt, this message translates to:
-  /// **'min'**
-  String get unitMinuteShort;
-
-  /// No description provided for @unitHourShort.
-  ///
-  /// In pt, this message translates to:
-  /// **'hora'**
-  String get unitHourShort;
-
-  /// No description provided for @unitDayShort.
-  ///
-  /// In pt, this message translates to:
-  /// **'dia'**
-  String get unitDayShort;
-
-  /// No description provided for @unitWeekShort.
-  ///
-  /// In pt, this message translates to:
-  /// **'semana'**
-  String get unitWeekShort;
-
-  /// No description provided for @unitMonthShort.
-  ///
-  /// In pt, this message translates to:
-  /// **'mês'**
-  String get unitMonthShort;
 
   /// No description provided for @thanksForRiding.
   ///
@@ -3079,20 +2443,8 @@ abstract class AppLocalizations {
   /// No description provided for @pickupCounterNote.
   ///
   /// In pt, this message translates to:
-  /// **'Leve documento com foto. O contrato e o pagamento são feitos no galpão.'**
+  /// **'Leve documento com foto. O contrato é feito no galpão.'**
   String get pickupCounterNote;
-
-  /// No description provided for @pickupReferencePrices.
-  ///
-  /// In pt, this message translates to:
-  /// **'Preços de referência; o plano é escolhido no galpão'**
-  String get pickupReferencePrices;
-
-  /// No description provided for @pickupInsuranceLine.
-  ///
-  /// In pt, this message translates to:
-  /// **'Seguro {name}'**
-  String pickupInsuranceLine(String name);
 
   /// No description provided for @pickupConsentRequired.
   ///
@@ -3109,20 +2461,14 @@ abstract class AppLocalizations {
   /// No description provided for @cancelPreReservationFree.
   ///
   /// In pt, this message translates to:
-  /// **'Cancelar (grátis)'**
+  /// **'Cancelar pré-reserva'**
   String get cancelPreReservationFree;
 
   /// No description provided for @handoverCounterNote.
   ///
   /// In pt, this message translates to:
-  /// **'O atendente inicia o aluguel depois do contrato e do pagamento no balcão. A corrida abre aqui sozinha.'**
+  /// **'O atendente inicia o aluguel depois do contrato no balcão. A corrida abre aqui sozinha.'**
   String get handoverCounterNote;
-
-  /// No description provided for @pickupDebtAtCounter.
-  ///
-  /// In pt, this message translates to:
-  /// **'Há um valor a acertar no galpão. Acerte no balcão para pré-reservar de novo.'**
-  String get pickupDebtAtCounter;
 
   /// No description provided for @vehicleJustTaken.
   ///
@@ -3199,7 +2545,7 @@ abstract class AppLocalizations {
   /// No description provided for @cancelReservationText.
   ///
   /// In pt, this message translates to:
-  /// **'O cancelamento é grátis.'**
+  /// **'A moto volta a ficar disponível para outros clientes.'**
   String get cancelReservationText;
 
   /// No description provided for @keepReservation.
@@ -3241,13 +2587,13 @@ abstract class AppLocalizations {
   /// No description provided for @returnInsideRule.
   ///
   /// In pt, this message translates to:
-  /// **'Parece que a moto está num ponto verde. Se estiver, dá para encerrar sem taxa.'**
+  /// **'Parece que a moto está num ponto verde. Se estiver, dá para encerrar aqui.'**
   String get returnInsideRule;
 
   /// No description provided for @returnOutsideRejected.
   ///
   /// In pt, this message translates to:
-  /// **'A moto precisa estar dentro da área verde para encerrar (vale a posição da moto, não a do seu celular). Leve a moto até lá ou devolva no galpão. Encerrar fora da área só com o suporte, com taxa.'**
+  /// **'A moto precisa estar dentro da área verde para encerrar (vale a posição da moto, não a do seu celular). Leve a moto até lá ou devolva no galpão. Encerrar fora da área só com o suporte.'**
   String get returnOutsideRejected;
 
   /// No description provided for @returnGoDepot.
@@ -3259,7 +2605,7 @@ abstract class AppLocalizations {
   /// No description provided for @handoverVehicleOffline.
   ///
   /// In pt, this message translates to:
-  /// **'Não conseguimos falar com a moto agora. Tente de novo em instantes ou fale com o operador. Nada foi cobrado.'**
+  /// **'Não conseguimos falar com a moto agora. Tente de novo em instantes ou fale com o operador.'**
   String get handoverVehicleOffline;
 
   /// No description provided for @reservationNoCode.
@@ -3493,7 +2839,7 @@ abstract class AppLocalizations {
   /// No description provided for @returnDepotText.
   ///
   /// In pt, this message translates to:
-  /// **'Leve a moto ao galpão e entregue ao operador. Ele faz o checklist de chegada e encerra o aluguel; o recibo abre aqui.'**
+  /// **'Leve a moto ao galpão e entregue ao operador. Ele faz o checklist de chegada e encerra o aluguel; o resumo abre aqui.'**
   String get returnDepotText;
 
   /// No description provided for @returnDepotWaiting.
@@ -3681,18 +3027,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{pct}% · ~{km} km'**
   String pickSpecBatteryValue(int pct, int km);
-
-  /// No description provided for @pickSpecPrice.
-  ///
-  /// In pt, this message translates to:
-  /// **'Preço por minuto'**
-  String get pickSpecPrice;
-
-  /// No description provided for @pickSpecUnlock.
-  ///
-  /// In pt, this message translates to:
-  /// **'Taxa de desbloqueio'**
-  String get pickSpecUnlock;
 
   /// No description provided for @pickSpecCode.
   ///
@@ -3922,18 +3256,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Baterias disponíveis: nenhuma} =1{Baterias disponíveis: 1} other{Baterias disponíveis: {count}}}'**
   String swapConfirmAvailable(int count);
 
-  /// No description provided for @swapConfirmFeeLine.
-  ///
-  /// In pt, this message translates to:
-  /// **'Taxa por troca no seu plano, cobrada no fechamento do aluguel.'**
-  String get swapConfirmFeeLine;
-
-  /// No description provided for @swapConfirmFeeAmount.
-  ///
-  /// In pt, this message translates to:
-  /// **'Taxa {amount}'**
-  String swapConfirmFeeAmount(String amount);
-
   /// No description provided for @swapConfirmBatteryHigh.
   ///
   /// In pt, this message translates to:
@@ -4108,12 +3430,6 @@ abstract class AppLocalizations {
   /// **'Aguardando a estação…'**
   String get swapTimeUp;
 
-  /// No description provided for @swapFeeNote.
-  ///
-  /// In pt, this message translates to:
-  /// **'Taxa {amount} · cobrada no fechamento do aluguel'**
-  String swapFeeNote(String amount);
-
   /// No description provided for @swapCancel.
   ///
   /// In pt, this message translates to:
@@ -4282,90 +3598,6 @@ abstract class AppLocalizations {
   /// **'Conta, mensagens novas do suporte'**
   String get accountUnread;
 
-  /// No description provided for @paymentProcessingHomeTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Cobrança em andamento'**
-  String get paymentProcessingHomeTitle;
-
-  /// No description provided for @paymentProcessingHomeText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Estamos processando a cobrança da sua última corrida. Assim que concluir, você poderá reservar de novo.'**
-  String get paymentProcessingHomeText;
-
-  /// No description provided for @receiptPaymentLabel.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pagamento'**
-  String get receiptPaymentLabel;
-
-  /// No description provided for @receiptStatusPaid.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pago'**
-  String get receiptStatusPaid;
-
-  /// No description provided for @receiptStatusPending.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pendente'**
-  String get receiptStatusPending;
-
-  /// No description provided for @receiptStatusProcessing.
-  ///
-  /// In pt, this message translates to:
-  /// **'Processando'**
-  String get receiptStatusProcessing;
-
-  /// No description provided for @receiptDepositUsed.
-  ///
-  /// In pt, this message translates to:
-  /// **'Caução usada'**
-  String get receiptDepositUsed;
-
-  /// No description provided for @receiptDepositReleased.
-  ///
-  /// In pt, this message translates to:
-  /// **'Caução devolvida'**
-  String get receiptDepositReleased;
-
-  /// No description provided for @receiptProcessingText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Estamos confirmando o pagamento. O recibo fica pronto em seguida.'**
-  String get receiptProcessingText;
-
-  /// No description provided for @receiptAwaitingPayment.
-  ///
-  /// In pt, this message translates to:
-  /// **'A acertar no galpão'**
-  String get receiptAwaitingPayment;
-
-  /// No description provided for @receiptPdfAfterPayment.
-  ///
-  /// In pt, this message translates to:
-  /// **'O recibo fica disponível depois do acerto no galpão.'**
-  String get receiptPdfAfterPayment;
-
-  /// No description provided for @rideFinishedDepositUsed.
-  ///
-  /// In pt, this message translates to:
-  /// **'Moto travada. Usamos {amount} da caução.'**
-  String rideFinishedDepositUsed(String amount);
-
-  /// No description provided for @rideFinishedPending.
-  ///
-  /// In pt, this message translates to:
-  /// **'Moto travada. O valor restante é acertado no galpão.'**
-  String get rideFinishedPending;
-
-  /// No description provided for @rideFinishedProcessing.
-  ///
-  /// In pt, this message translates to:
-  /// **'Moto travada. Pagamento em processamento.'**
-  String get rideFinishedProcessing;
-
   /// No description provided for @sheetExpand.
   ///
   /// In pt, this message translates to:
@@ -4425,84 +3657,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Como chegar ao {name}'**
   String depotDirectionsSemantics(String name);
-
-  /// No description provided for @cardsTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Cartões'**
-  String get cardsTitle;
-
-  /// No description provided for @cardsDefaultHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'O cartão padrão é usado na caução, no plano e nas recargas quando você não escolhe outro.'**
-  String get cardsDefaultHint;
-
-  /// No description provided for @cardsDefaultBadge.
-  ///
-  /// In pt, this message translates to:
-  /// **'Padrão'**
-  String get cardsDefaultBadge;
-
-  /// No description provided for @cardsMakeDefault.
-  ///
-  /// In pt, this message translates to:
-  /// **'Tornar padrão'**
-  String get cardsMakeDefault;
-
-  /// No description provided for @cardsMakeDefaultSemantics.
-  ///
-  /// In pt, this message translates to:
-  /// **'Tornar o cartão {card} padrão'**
-  String cardsMakeDefaultSemantics(String card);
-
-  /// No description provided for @cardsRemove.
-  ///
-  /// In pt, this message translates to:
-  /// **'Remover'**
-  String get cardsRemove;
-
-  /// No description provided for @cardsRemoveSemantics.
-  ///
-  /// In pt, this message translates to:
-  /// **'Remover o cartão {card}'**
-  String cardsRemoveSemantics(String card);
-
-  /// No description provided for @cardsRemoveTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Remover este cartão?'**
-  String get cardsRemoveTitle;
-
-  /// No description provided for @cardsRemoveText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Se ele for o padrão, o cartão salvo mais recente passa a ser o padrão.'**
-  String get cardsRemoveText;
-
-  /// No description provided for @cardsEmpty.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nenhum cartão salvo. Adicione um para pagar a caução e o plano no cartão.'**
-  String get cardsEmpty;
-
-  /// No description provided for @cardsDefaultChanged.
-  ///
-  /// In pt, this message translates to:
-  /// **'Cartão padrão atualizado.'**
-  String get cardsDefaultChanged;
-
-  /// No description provided for @cardsRemoved.
-  ///
-  /// In pt, this message translates to:
-  /// **'Cartão removido.'**
-  String get cardsRemoved;
-
-  /// No description provided for @cardsExpiry.
-  ///
-  /// In pt, this message translates to:
-  /// **'Validade {month}/{year}'**
-  String cardsExpiry(String month, String year);
 
   /// No description provided for @deleteAccountBlockedTitle.
   ///
@@ -4569,12 +3723,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Ver encerramento'**
   String get rideOpenEnding;
-
-  /// No description provided for @pauseFree.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pausa sem custo'**
-  String get pauseFree;
 
   /// No description provided for @pauseRevertedTitle.
   ///
@@ -4725,102 +3873,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A resposta demorou mais que o esperado. Confira em instantes.'**
   String get errorTimeout;
-
-  /// No description provided for @readOnlyCounterNotice.
-  ///
-  /// In pt, this message translates to:
-  /// **'Fale com o galpão para usar ou cancelar'**
-  String get readOnlyCounterNotice;
-
-  /// No description provided for @counterDebtTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Valor a acertar no galpão: {amount}'**
-  String counterDebtTitle(String amount);
-
-  /// No description provided for @counterDebtHomeText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Acerte no balcão do galpão para pré-reservar de novo.'**
-  String get counterDebtHomeText;
-
-  /// No description provided for @receiptCounterDebtText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Acerte no balcão do galpão. O recibo fica disponível depois do acerto.'**
-  String get receiptCounterDebtText;
-
-  /// No description provided for @paidAtCounterCard.
-  ///
-  /// In pt, this message translates to:
-  /// **'Maquininha (cartão)'**
-  String get paidAtCounterCard;
-
-  /// No description provided for @paidAtCounterPix.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pix no balcão'**
-  String get paidAtCounterPix;
-
-  /// No description provided for @paidInCash.
-  ///
-  /// In pt, this message translates to:
-  /// **'Dinheiro'**
-  String get paidInCash;
-
-  /// No description provided for @counterPrepaidLine.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pago no balcão'**
-  String get counterPrepaidLine;
-
-  /// No description provided for @ridePrepaidUntil.
-  ///
-  /// In pt, this message translates to:
-  /// **'Período até {time}'**
-  String ridePrepaidUntil(String time);
-
-  /// No description provided for @ridePrepaidEnding.
-  ///
-  /// In pt, this message translates to:
-  /// **'Seu período termina às {time}. O excedente é acertado no galpão.'**
-  String ridePrepaidEnding(String time);
-
-  /// No description provided for @ridePrepaidOver.
-  ///
-  /// In pt, this message translates to:
-  /// **'Seu período terminou às {time}. O excedente é acertado no galpão.'**
-  String ridePrepaidOver(String time);
-
-  /// No description provided for @rideCounterDueLabel.
-  ///
-  /// In pt, this message translates to:
-  /// **'A acertar no galpão'**
-  String get rideCounterDueLabel;
-
-  /// No description provided for @ridePrepaidEndingOn.
-  ///
-  /// In pt, this message translates to:
-  /// **'Seu período termina em {time}. O excedente é acertado no galpão.'**
-  String ridePrepaidEndingOn(String time);
-
-  /// No description provided for @ridePrepaidOverOn.
-  ///
-  /// In pt, this message translates to:
-  /// **'Seu período terminou em {time}. O excedente é acertado no galpão.'**
-  String ridePrepaidOverOn(String time);
-
-  /// No description provided for @ridePrepaidLabel.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pago no balcão'**
-  String get ridePrepaidLabel;
-
-  /// No description provided for @rideCounterDue.
-  ///
-  /// In pt, this message translates to:
-  /// **'A acertar no galpão: {amount}'**
-  String rideCounterDue(String amount);
 }
 
 class _AppLocalizationsDelegate

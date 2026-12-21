@@ -12,18 +12,16 @@ const kSupportPhonePlaceholder = '+551100000000';
 
 final _phoneShape = RegExp(r'^\+?\d{8,15}$');
 
-/// No canal `beta` (TestFlight/dev) o telefone de exemplo e a falta de `MP_PUBLIC_KEY` sao aceitos;
+/// No canal `beta` (TestFlight/dev) o telefone de exemplo e aceito;
 /// telefone vazio ou invalido, API e Cognito continuam exigidos. Canal `store`: sem excecoes.
 /// Problemas do ambiente de build. Fora de release ([isRelease] falso) nao ha
-/// exigencias. Em release exige `API_BASE_URL`, um `SUPPORT_PHONE` real, `MP_PUBLIC_KEY`
-/// (chave publica do Mercado Pago; sem ela o cartao nao pode ser tokenizado) e o login do Cognito
+/// exigencias. Em release exige `API_BASE_URL`, um `SUPPORT_PHONE` real e o login do Cognito
 /// (release sempre usa AUTH_MODE=cognito): `COGNITO_REGION` e `COGNITO_CLIENT_ID` (celular/e-mail com
 /// codigo) e `COGNITO_DOMAIN` (Hosted UI do Google/Apple). `COGNITO_REDIRECT_URI` tem padrao.
 List<String> releaseEnvironmentProblems({
   required bool isRelease,
   required String apiBaseUrl,
   required String supportPhone,
-  required String mpPublicKey,
   required CognitoConfig cognito,
   AppChannel channel = AppChannel.store,
 }) {
@@ -38,7 +36,6 @@ List<String> releaseEnvironmentProblems({
       'SUPPORT_PHONE e o valor de exemplo $kSupportPhonePlaceholder'
     else if (!_phoneShape.hasMatch(phone))
       'SUPPORT_PHONE invalido (use so digitos, ex.: +5511999990000)',
-    if (mpPublicKey.trim().isEmpty && !beta) 'MP_PUBLIC_KEY ausente (--dart-define=MP_PUBLIC_KEY=APP_USR-...)',
     if (cognito.region.trim().isEmpty) 'COGNITO_REGION ausente (--dart-define=COGNITO_REGION=sa-east-1)',
     if (cognito.clientId.trim().isEmpty) 'COGNITO_CLIENT_ID ausente (--dart-define=COGNITO_CLIENT_ID=...)',
     if (cognito.domain.trim().isEmpty) 'COGNITO_DOMAIN ausente (--dart-define=COGNITO_DOMAIN=<dominio>.auth.sa-east-1.amazoncognito.com)',

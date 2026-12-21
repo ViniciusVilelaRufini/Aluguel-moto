@@ -8,17 +8,17 @@ import 'package:volti_api/volti_api.dart';
 import 'package:volti_flutter/volti_flutter.dart';
 
 import '../../core/backend.dart';
-import '../../core/breakdown.dart';
 import '../../core/errors.dart';
-import '../../core/geo.dart';
 import '../../core/flash.dart';
-import '../../core/launcher.dart';
+import '../../core/geo.dart';
 import '../../core/widgets.dart';
 import '../ride/ride_screen.dart';
 
 final receiptProvider = FutureProvider.autoDispose.family<Receipt, String>((ref, id) => ref.watch(backendProvider).receipt(id));
 
-/// Recibo com trajeto, avaliacao e contestacao. Nunca mostra km rodados.
+/// Fim da corrida: trajeto e avaliacao. Nunca mostra km rodados, tempo nem valores
+/// (app sem valores, 2026-12-21: o acerto e no balcao). `GET /rentals/{id}/receipt`
+/// so fornece o trajeto e confirma que a corrida terminou.
 class SummaryScreen extends ConsumerStatefulWidget {
   const SummaryScreen({super.key, required this.rentalId});
   final String rentalId;
@@ -47,103 +47,6 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
     } catch (e) {
       if (mounted) VoltiToast.show(context, failureText(l, e), tone: VoltiToastTone.danger);
     }
-  }
-
-  Future<void> _dispute() async {
-    final l = context.l;
-    final ctrl = TextEditingController();
-    final reason = await VoltiDialog.show<String>(
-      context,
-      title: l.disputeTitle,
-      message: TextField(
-        controller: ctrl,
-        maxLines: 3,
-        decoration: InputDecoration(hintText: l.disputeHint),
-      ),
-      actions: [
-        VoltiButton(label: l.send, fullWidth: true, onPressed: () => Navigator.of(context).pop(ctrl.text.trim())),
-        VoltiButton(label: l.cancel, variant: VoltiButtonVariant.ghost, fullWidth: true, onPressed: () => Navigator.of(context).pop()),
-      ],
-    );
-    ctrl.dispose();
-    if (reason == null || reason.isEmpty || !mounted) return;
-    try {
-      await ref.read(backendProvider).dispute(widget.rentalId, reason, null);
-      if (mounted) VoltiToast.show(context, l.disputeSent);
-    } catch (e) {
-      if (mounted) VoltiToast.show(context, failureText(l, e), tone: VoltiToastTone.danger);
-    }
-  }
-
-  /// O link do PDF expira em 15 min: busca um novo antes de abrir.
-  Future<void> _openPdf(Receipt current) async {
-    final l = context.l;
-    // R2-01: o PDF so existe com o pagamento recebido.
-    if (!_isPaid(current)) {
-      VoltiToast.show(context, l.receiptPdfAfterPayment);
-      return;
-    }
-    var url = current.pdfUrl;
-    try {
-      url = (await ref.read(backendProvider).receipt(widget.rentalId)).pdfUrl ?? url;
-    } catch (_) {}
-    if (url == null) {
-      if (mounted) VoltiToast.show(context, l.receiptPdfPending);
-      return;
-    }
-    var ok = false;
-    try {
-      ok = await ref.read(inAppUrlLauncherProvider)(Uri.parse(url));
-    } catch (_) {
-      // URL invalida ou nenhum app para abrir: cai no aviso abaixo.
-    }
-    if (!ok && mounted) VoltiToast.show(context, l.receiptOpenError, tone: VoltiToastTone.danger);
-  }
-
-  /// Recibo pago (ou de uma API sem `paymentStatus`, que so devolvia recibo pago).
-  bool _isPaid(Receipt r) => r.paymentStatus == null || r.paymentStatus == ReceiptPaymentStatus.paid;
-
-  /// Texto sob "Corrida finalizada": caucao liberada, usada, pagamento pendente ou em processamento.
-  String _finishedText(Receipt r) {
-    final l = context.l;
-    return switch (r.paymentStatus) {
-      ReceiptPaymentStatus.pending => l.rideFinishedPending,
-      ReceiptPaymentStatus.processing => l.rideFinishedProcessing,
-      _ => (r.depositUsedCents ?? 0) > 0 ? l.rideFinishedDepositUsed(money(r.depositUsedCents!)) : l.rideFinishedText,
-    };
-  }
-
-  Widget? _statusBadge(Receipt r) {
-    final l = context.l;
-    return switch (r.paymentStatus) {
-      ReceiptPaymentStatus.paid => VoltiBadge(l.receiptStatusPaid, key: const Key('receipt-status'), tone: VoltiBadgeTone.success),
-      ReceiptPaymentStatus.pending => VoltiBadge(l.receiptStatusPending, key: const Key('receipt-status'), tone: VoltiBadgeTone.danger),
-      ReceiptPaymentStatus.processing => VoltiBadge(l.receiptStatusProcessing, key: const Key('receipt-status'), tone: VoltiBadgeTone.warning),
-      _ => null,
-    };
-  }
-
-  /// "Cartao •••• 4821 · NFS-e 2026-77" (ou o numero do recibo). Pagamento do balcao: o metodo
-  /// registrado pelo atendente (maquininha, Pix no balcao, dinheiro).
-  String _paymentLine(Receipt r) {
-    final l = context.l;
-    if (!_isPaid(r)) return '${l.receiptAwaitingPayment} · ${l.receiptNumber(r.number)}';
-    final parts = <String>[
-      if (r.cardLast4 != null)
-        l.paidWithCard(r.cardLast4!)
-      else if (r.paymentMethod == PaymentMethod.pix)
-        l.paidWithPix
-      else if (r.paymentMethod == PaymentMethod.wallet)
-        l.paidWithWallet
-      else if (r.paymentMethod == PaymentMethod.counterCard)
-        l.paidAtCounterCard
-      else if (r.paymentMethod == PaymentMethod.counterPix)
-        l.paidAtCounterPix
-      else if (r.paymentMethod == PaymentMethod.cash)
-        l.paidInCash,
-      r.invoiceNumber != null ? l.invoiceNumberLabel(r.invoiceNumber!) : l.receiptNumber(r.number),
-    ];
-    return parts.join(' · ');
   }
 
   @override
@@ -210,7 +113,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                               children: [
                                 Semantics(header: true, child: Text(l.rideFinished, style: VoltiTypography.title)),
                                 Text(
-                                  _finishedText(r),
+                                  l.rideFinishedText,
                                   key: const Key('receipt-finished-text'),
                                   style: VoltiTypography.body.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                                 ),
@@ -250,71 +153,6 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                             );
                           },
                         ),
-                      const SizedBox(height: VoltiSpacing.s16),
-                      Container(
-                        padding: const EdgeInsets.all(VoltiSpacing.s16),
-                        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: VoltiRadii.rMd),
-                        child: Column(
-                          children: [
-                            _Line(l.duration, durationLabel(r.durationSeconds)),
-                            for (final row in breakdownRows(
-                              r.breakdown,
-                              insuranceLabel: r.coverage == InsuranceCoverage.full ? l.coverageFullLong : l.coverageBasicLong,
-                              feesLabel: l.fees,
-                              discountLabel: l.coupon,
-                              counterPrepaidLabel: l.counterPrepaidLine,
-                            ))
-                              _Line(row.label, money(row.cents)),
-                            const Divider(),
-                            // O total conta depois do check (300 ms + 600 ms de pop).
-                            _Line(
-                              l.total,
-                              money(r.breakdown.totalCents),
-                              strong: true,
-                              value: VoltiCountUp(
-                                key: const Key('receipt-total'),
-                                value: r.breakdown.totalCents,
-                                format: money,
-                                delay: const Duration(milliseconds: 700),
-                                style: VoltiTypography.bodyStrong,
-                              ),
-                            ),
-                            // R2-01: como o total foi pago (caucao usada/devolvida, saldo a pagar e situacao).
-                            if ((r.depositUsedCents ?? 0) > 0) _Line(l.receiptDepositUsed, money(r.depositUsedCents!)),
-                            if (r.paymentStatus != null && r.paymentStatus != ReceiptPaymentStatus.pending && (r.depositReleasedCents ?? 0) > 0)
-                              _Line(l.receiptDepositReleased, money(r.depositReleasedCents!)),
-                            // Pendente: o valor a acertar fica so no aviso abaixo (sem repetir aqui).
-                            if (_statusBadge(r) case final badge?) _Line(l.receiptPaymentLabel, '', value: badge),
-                          ],
-                        ),
-                      ),
-                      // Nada se paga no app: o saldo (excedente do balcao ou divida antiga) e acertado no galpao.
-                      if (r.paymentStatus == ReceiptPaymentStatus.pending) ...[
-                        const SizedBox(height: VoltiSpacing.s10),
-                        NoticeBanner(
-                          key: const Key('receipt-counter-debt'),
-                          danger: true,
-                          icon: LucideIcons.warehouse,
-                          title: l.counterDebtTitle(money(r.amountDueCents ?? 0)),
-                          message: l.receiptCounterDebtText,
-                        ),
-                      ] else if (r.paymentStatus == ReceiptPaymentStatus.processing) ...[
-                        const SizedBox(height: VoltiSpacing.s10),
-                        NoticeBanner(icon: LucideIcons.clock, message: l.receiptProcessingText),
-                      ],
-                      const SizedBox(height: VoltiSpacing.s10),
-                      Container(
-                        decoration: BoxDecoration(borderRadius: VoltiRadii.rMd, boxShadow: VoltiShadows.shadow1),
-                        child: ListRow(
-                          key: const Key('receipt-invoice'),
-                          icon: LucideIcons.receipt,
-                          iconTone: ListRowTone.brand,
-                          title: l.receiptAndInvoice,
-                          subtitle: _paymentLine(r),
-                          trailing: ListRowTrailing.chevron,
-                          onTap: () => _openPdf(r),
-                        ),
-                      ),
                       SectionTitle(l.rateRideTrip),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -366,8 +204,6 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                             ),
                           ),
                         ),
-                      const SizedBox(height: VoltiSpacing.s16),
-                      VoltiButton(label: l.disputeCharge, variant: VoltiButtonVariant.ghost, fullWidth: true, onPressed: _dispute),
                     ]),
                   );
                 },
@@ -375,27 +211,6 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
       ),
     );
   }
-}
-
-class _Line extends StatelessWidget {
-  const _Line(this.a, this.b, {this.strong = false, this.value});
-  final String a, b;
-  final bool strong;
-
-  /// Substitui o texto do valor (ex.: total contando).
-  final Widget? value;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: Text(a, style: strong ? VoltiTypography.bodyStrong : VoltiTypography.body)),
-        const SizedBox(width: VoltiSpacing.s12),
-        value ?? Text(b, style: strong ? VoltiTypography.bodyStrong : VoltiTypography.body),
-      ],
-    ),
-  );
 }
 
 /// Pino redondo de inicio/fim do trajeto no recibo.

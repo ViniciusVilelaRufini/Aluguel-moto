@@ -9,7 +9,6 @@ import 'package:volti_cliente/core/session.dart';
 import 'package:volti_cliente/features/onboarding/login_screen.dart';
 import 'package:volti_cliente/features/onboarding/onboarding_screen.dart';
 import 'package:volti_cliente/features/onboarding/otp_flow.dart';
-import 'package:volti_cliente/features/onboarding/payment_step.dart';
 import 'package:volti_cliente/core/clock.dart';
 import 'package:volti_cliente/features/pickup/pickup_screen.dart';
 import 'package:volti_flutter/volti_flutter.dart';
@@ -165,7 +164,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Seu e-mail'), findsOneWidget);
       expect(find.byKey(const Key('login-dev-hint')), findsNothing);
-      expect(find.text('Passo 1 de 4'), findsOneWidget);
+      expect(find.text('Passo 1 de 3'), findsOneWidget);
     });
   });
 
@@ -335,7 +334,7 @@ void main() {
   });
 
   group('cadastro', () {
-    testWidgets('dados: passo 2 de 4 com voltar que sai do cadastro', (t) async {
+    testWidgets('dados: passo 2 de 3 com voltar que sai do cadastro', (t) async {
       tallScreen(t);
       final s = _Session(session(terms: false, kyc: KycStatus.notStarted));
       await t.pumpWidget(testApp(const OnboardingScreen(), overrides: [
@@ -343,8 +342,8 @@ void main() {
         sessionProvider.overrideWith(() => s),
       ]));
       await t.pumpAndSettle();
-      expect(find.text('Passo 2 de 4'), findsOneWidget);
-      expect(t.widget<ProgressSteps>(find.byType(ProgressSteps)).total, 4);
+      expect(find.text('Passo 2 de 3'), findsOneWidget);
+      expect(t.widget<ProgressSteps>(find.byType(ProgressSteps)).total, 3);
       await t.tap(find.bySemanticsLabel('Voltar'));
       await t.pump();
       expect(s.signedOut, isTrue);
@@ -408,43 +407,4 @@ void main() {
       expect(isValidCpf('123'), isFalse);
     });
   });
-
-  group('pagamento no galpão (passo 4)', () {
-    Future<void> pumpPay(WidgetTester t, {VoidCallback? onDone, VoidCallback? onBack, bool reduced = false}) async {
-      tallScreen(t);
-      Widget app = testApp(PaymentStep(onBack: onBack ?? () {}, onDone: onDone ?? () {}));
-      if (reduced) app = MediaQuery(data: const MediaQueryData(disableAnimations: true), child: app);
-      await t.pumpWidget(app);
-      await t.pumpAndSettle();
-    }
-
-    testWidgets('informa que contrato, plano e pagamento são no balcão e conclui sem nenhum dado de pagamento', (t) async {
-      var done = 0;
-      await pumpPay(t, onDone: () => done++);
-      expect(find.text('O pagamento é feito no galpão'), findsOneWidget);
-      expect(find.text('Passo 4 de 4'), findsOneWidget);
-      expect(find.byKey(const Key('pay-counter-contract')), findsOneWidget);
-      expect(find.byKey(const Key('pay-counter-plan')), findsOneWidget);
-      expect(find.byKey(const Key('pay-counter-payment')), findsOneWidget);
-      // Nada se paga no app: sem cartão, Pix, carteira nem campos.
-      expect(find.byType(TextField), findsNothing);
-      expect(find.textContaining('cartão', findRichText: true), findsNothing);
-      expect(find.textContaining('QR'), findsNothing);
-      expect(find.textContaining('carteira'), findsNothing);
-      final finish = t.widget<VoltiButton>(find.byKey(const Key('pay-finish')));
-      expect(finish.label, 'Concluir cadastro');
-      expect(finish.onPressed, isNotNull);
-      await t.tap(find.byKey(const Key('pay-finish')));
-      expect(done, 1);
-    });
-
-    testWidgets('voltar leva ao passo anterior; reduced motion', (t) async {
-      var back = 0;
-      await pumpPay(t, onBack: () => back++, reduced: true);
-      await t.tap(find.byType(VoltiIconButton));
-      expect(back, 1);
-      expect(t.takeException(), isNull);
-    });
-  });
 }
-
