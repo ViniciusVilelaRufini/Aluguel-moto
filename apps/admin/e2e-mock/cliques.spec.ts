@@ -47,5 +47,7 @@ for (const vp of [{ width: 1440, height: 700 }, { width: 800, height: 900 }, { w
     await expect(page.locator('.nav-logout')).toBeInViewport();
     await page.waitForTimeout(400);
     await shot(page, `cliques-menu-${vp.width}`);
+    if (vp.width < 640) { await page.locator('.nav-scrim').click({ position: { x: 380, y: 400 } }); await page.waitForTimeout(400); await shot(page, 'cliques-alertas-390');
+      await expect(page.getByTestId('alerts-table').getByRole('button', { name: 'Resolver' }).first()).toBeInViewport({ ratio: 1 }); }
   });
 }

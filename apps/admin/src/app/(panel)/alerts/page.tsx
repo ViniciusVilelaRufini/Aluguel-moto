@@ -104,9 +104,9 @@ export default function AlertsPage() {
           } },
           { key: 'createdAt', label: 'Quando', align: 'right', render: (r) => timeAgo(r.createdAt) },
           { key: 'a', label: '', align: 'right', render: (r) => r.status === 'resolved' ? <Pill>Resolvido</Pill> : (
-            <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+            <div className="alert-actions" style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
               {r.vehicleId && <Button size="sm" variant="secondary" style={{ color: 'var(--text-primary)', borderColor: 'var(--border-strong)' }} onClick={() => router.push(`/fleet?vehicle=${r.vehicleId}`)}>Ver no mapa</Button>}
-              {canLockFromAlert(groups, r) && <Button size="sm" variant="danger" icon="Lock" testId="alert-lock" onClick={() => setLocking(r.vehicleId!)}>Bloquear</Button>}
+              {canLockFromAlert(groups, r) && <Button size="sm" variant="danger" testId="alert-lock" onClick={() => setLocking(r.vehicleId!)}>Bloquear</Button>}
               {canManage && me?.id && r.assigneeId !== me.id && <Button size="sm" variant="secondary" style={{ color: 'var(--text-primary)', borderColor: 'var(--border-strong)' }} testId="alert-take" disabled={assign.isPending} onClick={() => assign.mutate({ id: r.id, assigneeId: me.id })}>Eu resolvo</Button>}
               {canManage && <button type="button" className="icon-btn" aria-label="Passar para outra pessoa" title="Passar para outra pessoa" data-testid="alert-assign" onClick={() => setAssigning(r)}><Icon name="UserPlus" size={16} /></button>}
               {canResolve && <Button size="sm" variant="dark" onClick={() => setResolving(r)}>Resolver</Button>}

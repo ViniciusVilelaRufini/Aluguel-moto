@@ -63,11 +63,11 @@ test.describe('manutencao', () => {
     await page.getByRole('button', { name: 'Agendar manutenção' }).click();
     const dlg = page.getByTestId('maintenance-dialog');
     await dlg.getByPlaceholder('VLT-0001').fill('VLT-003');
-    await dlg.getByLabel('Data').fill('2026-12-02');
+    await dlg.getByLabel('Data').fill('2099-12-02');
     await page.getByTestId('maintenance-save').click();
     await expect(page.getByText('Manutenção agendada')).toBeVisible();
     const b = calls(mock, '/maintenance/tasks')[0]!.body as { createFieldTask: boolean; scheduledFor: string };
     expect(b.createFieldTask).toBe(true);
-    expect(b.scheduledFor).toBe('2026-12-02T12:00:00.000Z');
+    expect(b.scheduledFor).toBe('2099-12-02T12:00:00.000Z');
   });
 });

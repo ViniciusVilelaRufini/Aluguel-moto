@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { loginMocked } from '../login';
 import { calls, dshot, openVehicle, watch } from './util';
 
-const travada = (page: import('@playwright/test').Page) => page.getByTestId('vehicle-sheet').getByText('Travada', { exact: true }).locator('xpath=following-sibling::*');
+const travada = (page: import('@playwright/test').Page) => page.getByTestId('vehicle-lock-state');
 
 test.describe('frota: comandos remotos', () => {
   test('lock: pendente -> em andamento -> confirmado por command.updated, sem erros de console', async ({ page }) => {
@@ -37,10 +37,10 @@ test.describe('frota: comandos remotos', () => {
     await dshot(page, 'cmd-lock-failed');
   });
 
-  test('[BUG P2-01] depois de bloquear com sucesso a ficha passa a mostrar Travada = Sim', async ({ page }) => {
+  test('[BUG P2-01] depois de bloquear com sucesso a ficha passa a mostrar Travada', async ({ page }) => {
     const mock = await loginMocked(page);
     await openVehicle(page, 'VLT-002'); // rented => locked=false
-    await expect(travada(page)).toHaveText('Não');
+    await expect(travada(page)).toHaveText('Destravada');
     await expect(page.getByTestId('live-indicator')).toHaveAttribute('data-connected', 'true');
     await page.getByTestId('cmd-lock').click();
     await page.getByTestId('reason-input').fill('Teste travada');
@@ -50,7 +50,7 @@ test.describe('frota: comandos remotos', () => {
     mock.emit('command.updated', { commandId: 'cmd-1', vehicleId: 'veh-002', type: 'lock', status: 'confirmed' });
     await expect(page.getByTestId('command-state')).toHaveAttribute('data-status', 'confirmed');
     await page.waitForTimeout(1500);
-    await expect(travada(page), 'ficha segue dizendo Não depois do comando confirmado').toHaveText('Sim');
+    await expect(travada(page), 'ficha segue dizendo Destravada depois do comando confirmado').toHaveText('Travada');
   });
 
   test('duplo clique em "Desbloquear agora" envia um unico comando', async ({ page }) => {

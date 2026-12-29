@@ -101,7 +101,7 @@ test.describe('alertas', () => {
     await expect(page.getByTestId('alerts-table').getByRole('button', { name: 'Resolver' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Atribuídos' }).click();
     await expect(page.getByTestId('alerts-table').getByTestId('row').first()).toBeVisible();
-    await expect(page.getByTestId('alerts-table').getByRole('button', { name: /Atribuir/ }).first()).toBeVisible();
+    await expect(page.getByTestId('alerts-table').getByRole('button', { name: 'Passar para outra pessoa' }).first()).toBeVisible();
   });
 });
 
