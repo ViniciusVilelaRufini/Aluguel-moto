@@ -46,8 +46,9 @@ case "$action" in
       node:24-alpine sh -c 'corepack enable && corepack prepare pnpm@9.15.9 --activate && pnpm install --frozen-lockfile --filter admin... && pnpm --filter admin build'
     # Em duas fases: os arquivos de _next/static (nome com hash) sobem primeiro e os antigos ficam, para quem está com a
     # versão anterior aberta não cair em ChunkLoadError (tela branca); depois o HTML e o resto, com --delete fora do static.
+    # HTML com no-cache: o navegador confere a versão a cada visita. Sem isso ele guardava a tela antiga por horas depois de publicar.
     aws s3 sync "$work/apps/admin/out/_next/static" "s3://$(envval ADMIN_BUCKET)/_next/static"
-    aws s3 sync "$work/apps/admin/out" "s3://$(envval ADMIN_BUCKET)" --delete --exclude '_next/static/*'
+    aws s3 sync "$work/apps/admin/out" "s3://$(envval ADMIN_BUCKET)" --delete --exclude '_next/static/*' --cache-control no-cache
     aws cloudfront create-invalidation --distribution-id "$(envval ADMIN_DISTRIBUTION_ID)" --paths '/*' >/dev/null
     echo "painel publicado em $origin (API https://$host)"
     ;;

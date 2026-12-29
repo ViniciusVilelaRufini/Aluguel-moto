@@ -212,11 +212,11 @@ export function VehicleSheet({ vehicleId, onClose, onReplay, replayActive }: {
 
       {canCommand ? (
         <div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{/* lado a lado quando cabem; um embaixo do outro na ficha de 320 px */}
             {/* P3: com um bloqueio em curso, não manda outro. Já travada continua habilitado (a trava reportada pode não ser a
                 física: J16 com "RELAY 1 OK" sem estalo); o diálogo avisa. */}
-            <Button size="md" fullWidth variant="danger" icon="Lock" testId="cmd-lock" disabled={lockInFlight} title={lockInFlight ? 'Bloqueio em andamento' : lockedNow ? 'A moto já consta como travada' : undefined} onClick={() => setDialog('lock')}>Bloquear</Button>
-            <Button size="md" fullWidth variant="secondary" icon="LockOpen" testId="cmd-unlock" onClick={() => setDialog('unlock')}>Desbloquear</Button>
+            <Button size="md" style={{ flex: '1 1 auto' }} variant="danger" icon="Lock" testId="cmd-lock" disabled={lockInFlight} title={lockInFlight ? 'Bloqueio em andamento' : lockedNow ? 'A moto já consta como travada' : undefined} onClick={() => setDialog('lock')}>Bloquear</Button>
+            <Button size="md" style={{ flex: '1 1 auto' }} variant="secondary" icon="LockOpen" testId="cmd-unlock" onClick={() => setDialog('unlock')}>Desbloquear</Button>
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8 }}>Sem sinal, o comando fica pendente e é aplicado ao reconectar.</div>
           {active && (
