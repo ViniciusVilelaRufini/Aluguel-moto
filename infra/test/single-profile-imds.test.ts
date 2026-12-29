@@ -358,7 +358,7 @@ done
     const syncs = calls.filter((c) => c.startsWith('aws s3 sync '));
     expect(syncs).toEqual([
       `aws s3 sync ${mounts[0]}/apps/admin/out/_next/static s3://painel/_next/static`,
-      `aws s3 sync ${mounts[0]}/apps/admin/out s3://painel --delete --exclude _next/static/*`,
+      `aws s3 sync ${mounts[0]}/apps/admin/out s3://painel --delete --exclude _next/static/* --cache-control no-cache`,
     ]);
     // The build output never lands in the repo and the copy is gone.
     expect(existsSync(join(f.repo, 'apps', 'admin', 'out'))).toBe(false);

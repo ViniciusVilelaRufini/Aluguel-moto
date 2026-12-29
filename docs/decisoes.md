@@ -1506,3 +1506,9 @@ Origem: análise de 72 h do J16 da VLT-0059 e do banco do dev.
 4. **Alerta de conexão se resolve sozinho.** A moto voltou a ter conexão → os `vehicle_offline` não resolvidos dela (inclusive atribuídos) viram `resolved`, com o motivo.
 5. **Moto parada grava um ponto de trajeto por minuto.** Eram 12 por minuto (98% da tabela). Abaixo de 3 km/h grava a primeira posição, uma a cada 60 s e qualquer deslocamento acima de 25 m; a partir de 3 km/h, todas. Trava, cercas, alertas e mapa ao vivo continuam recebendo todas as posições.
 6. **Emulador GT06 só no e2e.** Profile próprio (`gt06-emulator`): o `gt06.sh e2e` sobe e remove; o `gt06.sh init` remove o que ficou ligado. O histórico dele no Traccar não foi apagado.
+
+## 2026-12-29 · publicação do painel sem tela antiga guardada (branch `fix/ficha-moto-botoes`) · status: proposta (sem mudança de contrato)
+
+1. **HTML do painel com `Cache-Control: no-cache`.** Depois de publicar, o navegador de quem já usava o painel continuava abrindo a tela antiga (cache heurístico, sem cabeçalho). O `admin.sh publish-panel` grava `no-cache` em tudo fora de `_next/static`; os arquivos com hash no nome não mudam.
+2. **Ficha da moto em telas médias.** Bloquear e Desbloquear ficam um embaixo do outro quando a ficha tem 320 px (janela abaixo de 1024 px).
+3. **Ações dos alertas sempre visíveis.** Os botões da linha quebram de linha quando não cabem, em qualquer largura; antes, só abaixo de 640 px, e em 1280 px "Resolver" ficava escondido.
