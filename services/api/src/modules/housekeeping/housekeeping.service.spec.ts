@@ -78,6 +78,13 @@ describe('HousekeepingService (auditoria run-4: TTL de idempotência e webhooks)
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(3);
   });
 
+  it('servidor desligado às 04:15 (dev): também roda 3 min depois de ligar', async () => {
+    const { svc, calls } = setup([0, 0, 0]);
+    await svc.purgeAfterBoot();
+    expect(calls).toHaveLength(3);
+    expect(Reflect.getMetadata('SCHEDULE_TIMEOUT_OPTIONS', HousekeepingService.prototype.purgeAfterBoot)).toEqual({ timeout: 180_000 });
+  });
+
   it('é um @Cron diário com @ExclusiveJob (metadados preservados)', () => {
     const fn = HousekeepingService.prototype.purgeJob;
     expect(Reflect.getMetadata('SCHEDULE_CRON_OPTIONS', fn)).toMatchObject({ cronTime: '15 4 * * *', timeZone: 'America/Sao_Paulo' });

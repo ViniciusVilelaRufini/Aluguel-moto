@@ -38,7 +38,7 @@ TRACCAR_LOCAL=http://127.0.0.1:8082
 # emulador forjaria posições (paradas) do aparelho de verdade e a trava poderia cortar o relê com a moto andando.
 GT06_EMULATOR_DEFAULT_IMEI=860000000000901
 envval() { grep -m1 "^$1=" "$ENV_FILE" | cut -d= -f2-; }
-dc() { docker compose -f deploy/single/compose.yml --env-file "$ENV_FILE" --profile gt06 "$@"; }
+dc() { docker compose -f deploy/single/compose.yml --env-file "$ENV_FILE" --profile gt06 --profile gt06-emulator "$@"; }
 sql() { dc exec -T postgres psql -v ON_ERROR_STOP=1 -U volti -d volti -tA; }
 # O iot-sim relê a frota a cada SIM_FLEET_REFRESH_SEC (60 s no compose.yml) e desconecta limpo (DISCONNECT, sem will) a moto que
 # virou GT06. Não reiniciar: o SIGTERM anuncia `disconnected` por todas as motos que ele ainda simula — inclusive a recém-
@@ -86,13 +86,15 @@ ALTER ROLE volti_bridge PASSWORD '$(envval BRIDGE_DB_PASSWORD)';
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM volti_bridge;
 GRANT CONNECT ON DATABASE volti TO volti_bridge;
 GRANT USAGE ON SCHEMA public TO volti_bridge;
-GRANT SELECT ("imei", "thingName", "controlMode") ON "Tracker" TO volti_bridge;
+GRANT SELECT ("imei", "thingName", "controlMode", "model") ON "Tracker" TO volti_bridge;
 SQL
     if [ -z "$(echo "SELECT 1 FROM pg_database WHERE datname = 'traccar'" | sql)" ]; then
       echo "CREATE DATABASE traccar OWNER traccar" | sql >/dev/null
       echo "banco traccar criado"
     fi
     echo "REVOKE ALL ON DATABASE traccar FROM PUBLIC" | sql >/dev/null
+    # Emulador que um update antigo deixou ligado: hoje só sobe no e2e.
+    dc rm -sf gt06-emulator >/dev/null 2>&1 || true
     dc up -d traccar
     for _ in $(seq 1 60); do curl -fsS "$TRACCAR_LOCAL/api/server" >/dev/null 2>&1 && break; sleep 3; done
     server="$(curl -fsS "$TRACCAR_LOCAL/api/server")" || { echo "o Traccar não respondeu em 180 s (logs: docker compose ... logs traccar)" >&2; exit 1; }
@@ -331,7 +333,7 @@ SQL
     }
     cleanup() {
       stop_sub
-      GT06_SCENARIO=parked dc up -d --force-recreate gt06-emulator >/dev/null 2>&1 || true
+      dc rm -sf gt06-emulator >/dev/null 2>&1 || true
     }
     trap cleanup EXIT
     # Tráfego MQTT da moto (telemetria, delta e update do shadow); -W encerra o mosquitto_sub sozinho em último caso.

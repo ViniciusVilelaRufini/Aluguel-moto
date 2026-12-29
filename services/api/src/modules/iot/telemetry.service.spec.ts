@@ -126,6 +126,54 @@ describe('TelemetryService', () => {
     });
   });
 
+  describe('moto parada: um ponto por minuto no trajeto (a trava e as cercas continuam vendo tudo)', () => {
+    const at = (s: number) => new Date(Date.parse('2026-10-21T15:00:00Z') + s * 1000).toISOString();
+    async function feed(s: ReturnType<typeof setup>, samples: Array<[number, number, Record<string, unknown>?]>) {
+      let last = 0;
+      for (const [sec, kmh, over] of samples) {
+        if (sec > last) await s.clock.advance((sec - last) * 1000);
+        last = sec;
+        await s.svc.telemetry(T, msg({ velocidade_kmh: kmh, timestamp: at(sec), ...over }));
+      }
+      return s.prisma.trackPoint.create.mock.calls.map(([a]: any) => (a.data.recordedAt.getTime() - Date.parse(at(0))) / 1000);
+    }
+
+    it('parada: grava a primeira e depois uma a cada 60 s; trava e cercas recebem todas', async () => {
+      const s = setup({ rentalId: RENTAL_ID });
+      const samples = jest.spyOn(s.gateway, 'onTelemetrySample');
+      const ticks = Array.from({ length: 25 }, (_, i): [number, number] => [i * 5, 0]);
+      expect(await feed(s, ticks)).toEqual([0, 60, 120]);
+      expect(samples).toHaveBeenCalledTimes(25);
+      expect(s.geofence.onPosition).toHaveBeenCalledTimes(25);
+      expect(s.emitted[EV.IOT_TELEMETRY]).toHaveLength(25);
+    });
+
+    it('andando (≥ 3 km/h): grava todas, e também a primeira parada', async () => {
+      const s = setup({ rentalId: RENTAL_ID });
+      expect(await feed(s, [[0, 0], [5, 12], [10, 3], [15, 0], [20, 0], [25, 9]])).toEqual([0, 5, 10, 15, 25]);
+    });
+
+    it('empurrada devagar (< 3 km/h) por mais de 25 m: grava a posição nova', async () => {
+      const s = setup({ rentalId: RENTAL_ID });
+      expect(await feed(s, [[0, 0], [5, 2, { lat: -23.5613 }], [10, 2, { lat: -23.561 }]])).toEqual([0, 10]);
+    });
+
+    it('outro aluguel na mesma moto: grava o primeiro ponto dele', async () => {
+      const s = setup({ rentalId: RENTAL_ID });
+      await feed(s, [[0, 0], [5, 0]]);
+      s.rentals.trackingRentalId.mockResolvedValue('33333333-3333-4333-8333-333333333333');
+      await s.clock.advance(5_000);
+      await s.svc.telemetry(T, msg({ velocidade_kmh: 0, timestamp: at(10) }));
+      expect(s.prisma.trackPoint.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('gravação que falhou não conta: tenta de novo na próxima posição', async () => {
+      const s = setup({ rentalId: RENTAL_ID });
+      s.prisma.trackPoint.create.mockRejectedValueOnce(new Error('db'));
+      expect(await feed(s, [[0, 0], [5, 0], [10, 0]])).toEqual([0, 5]);
+    });
+  });
+
   it('sem aluguel (LGPD) não grava trajeto — só o estado da frota (iot.telemetry → Redis)', async () => {
     const { svc, prisma, emitted } = setup({ rentalId: undefined });
     await svc.telemetry(T, msg());

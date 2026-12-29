@@ -1,7 +1,9 @@
 import { Logger } from '@nestjs/common';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
 import type { PrismaClient } from '@prisma/client';
+import { SAFE_LOCK_SPEED_KMH } from '../../common/enums';
 import { EV, IotConnectivityEvent, IotDeviceEvent, IotReportedEvent, IotTelemetryEvent } from '../../common/events';
+import { distanceM } from '../../common/util';
 import type { BaseIotGateway } from './base-iot-gateway';
 import type { Clock } from './clock';
 import type { PositionInput, RentalLookup } from './geofence/geofence.service';
@@ -12,6 +14,18 @@ import type { InboundHandler, ReportedMeta, ReportedState } from './shadow-trans
 import { isStockThingName, type StockTrackerHeartbeat } from './stock-tracker-heartbeat';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Moto parada (< 3 km/h): no máximo um ponto de trajeto neste intervalo (o rastreador manda a cada 5 s). */
+export const STILL_TRACK_INTERVAL_MS = 60_000;
+/** Deslocamento que grava um ponto mesmo abaixo de 3 km/h (moto empurrada). */
+export const STILL_TRACK_DISTANCE_M = 25;
+
+interface SavedTrackPoint {
+  rentalId: string;
+  lat: number;
+  lng: number;
+  moving: boolean;
+  at: number;
+}
 /** Intervalo mínimo entre dois logs `telemetry_unknown_thing` do mesmo thingName. */
 const UNKNOWN_THING_LOG_INTERVAL_MS = 5 * 60_000;
 /** Teto de thingNames lembrados para o limite do log (o mapa é podado ao chegar aqui). */
@@ -36,6 +50,8 @@ export class TelemetryService implements InboundHandler {
   private readonly logger = new Logger('TelemetryService');
   private readonly vehicleIds = new Map<string, string | null>();
   private readonly chains = new Map<string, Promise<void>>();
+  /** Último ponto de trajeto gravado por moto (só com aluguel aberto). Em memória: depois de um reinício grava um a mais. */
+  private readonly lastTrack = new Map<string, SavedTrackPoint>();
   /** Última vez que `telemetry_unknown_thing` foi registrado por thingName (rastreador não cadastrado chama a cada ~5 s). */
   private readonly unknownLoggedAt = new Map<string, number>();
 
@@ -66,6 +82,15 @@ export class TelemetryService implements InboundHandler {
   /** Identificação do thing no log: o `gt06-<IMEI>` do estoque nunca sai (LGPD; só a marca `stockThing`). */
   private thingLog(thingName: string): { thingName: string } | { stockThing: true } {
     return isStockThingName(thingName) ? { stockThing: true } : { thingName };
+  }
+
+  /**
+   * O ponto acrescenta algo ao trajeto? Andando, sempre; parada, só a primeira posição, uma por minuto ou um deslocamento real.
+   * Só decide a gravação do trajeto: trava, cercas e mapa ao vivo recebem todas as posições.
+   */
+  private worthTracking(last: SavedTrackPoint | undefined, p: SavedTrackPoint): boolean {
+    if (!last || last.rentalId !== p.rentalId || p.moving || last.moving) return true;
+    return Math.abs(p.at - last.at) >= STILL_TRACK_INTERVAL_MS || distanceM(last, p) > STILL_TRACK_DISTANCE_M;
   }
 
   /** Serializa o processamento por moto (diff de cercas e rampa dependem da ordem). */
@@ -197,7 +222,11 @@ export class TelemetryService implements InboundHandler {
       // LGPD (QA-09): trajeto só com aluguel e consentimento de localização vigente; revogado no meio do aluguel, a posição
       // da moto continua no estado da frota (segurança), mas nada mais é ligado ao cliente.
       const rentalId = await this.rentals.trackingRentalId(vehicleId);
-      if (rentalId) {
+      const point: SavedTrackPoint | undefined = rentalId
+        ? { rentalId, lat: msg.lat, lng: msg.lng, moving: msg.velocidade_kmh >= SAFE_LOCK_SPEED_KMH, at: recordedAt.getTime() }
+        : undefined;
+      if (!point) this.lastTrack.delete(thingName);
+      else if (this.worthTracking(this.lastTrack.get(thingName), point)) {
         await this.prisma.trackPoint.create({
           data: {
             rentalId,
@@ -209,6 +238,7 @@ export class TelemetryService implements InboundHandler {
             expiresAt: new Date(recordedAt.getTime() + this.opts.trackRetentionDays * DAY_MS),
           },
         });
+        this.lastTrack.set(thingName, point);
       }
       // Posição fraca: o motor de cercas só pode baixar o limite (ENTER/permanência em zona reduzida); o resto mantém o último estado.
       await this.geofence.onPosition({ vehicleId, thingName, lat: msg.lat, lng: msg.lng, ts, ...(weak ? { weak } : {}) });

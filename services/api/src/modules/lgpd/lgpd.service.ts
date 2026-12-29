@@ -4,7 +4,7 @@ import { loadV2Config, V2_CONFIG, type V2Config } from '../../config/v2-config';
 import { SubscriptionsService } from '../payments/subscriptions.service';
 import { blocksAccountDeletion } from '../payments/open-debt';
 import { COUNTER_METHODS, depositAvailableCents } from '../payments/counter-methods';
-import { Cron, Interval } from '@nestjs/schedule';
+import { Cron, Interval, Timeout } from '@nestjs/schedule';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EV, type CustomerConsentChangedEvent, type LgpdIdentityDeletionFailedEvent, type PrincipalRevokedEvent } from '../../common/events';
 
@@ -540,5 +540,11 @@ export class LgpdService {
       return 0;
     });
     this.logger.log({ msg: 'expired_tracks_purged', count, startLocations, alertLocations, closedClaims });
+  }
+
+  /** Servidor desligado às 03:30 (dev: 23h–7h) nunca apagaria os trajetos vencidos: roda também logo depois de ligar. */
+  @Timeout('purge-expired-tracks-boot', 2 * 60_000)
+  async purgeAfterBoot(): Promise<void> {
+    await this.purgeJob();
   }
 }

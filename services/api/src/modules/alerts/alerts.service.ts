@@ -121,6 +121,16 @@ export class AlertsService {
     return alert;
   }
 
+  /** Resolve os alertas não resolvidos de um tipo numa moto quando a causa acabou sozinha (inclusive os já atribuídos). */
+  async resolveOpen(type: Alert['type'], vehicleId: string, resolution: string): Promise<number> {
+    const { count } = await this.prisma.alert.updateMany({
+      where: { type, vehicleId, status: { not: 'resolved' } },
+      data: { status: 'resolved', resolution, resolvedAt: new Date() },
+    });
+    if (count > 0) this.logger.log({ msg: 'alerts_auto_resolved', type, count });
+    return count;
+  }
+
   private async withRelations(rows: Alert[]): Promise<AlertRow[]> {
     const vehicleIds = [...new Set(rows.map((r) => r.vehicleId).filter((x): x is string => !!x))];
     const staffIds = [...new Set(rows.map((r) => r.assigneeId).filter((x): x is string => !!x))];

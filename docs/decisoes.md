@@ -1483,3 +1483,14 @@ Motivo: na bancada (VLT-0059), "Pausar"/"Bloquear" terminavam "sem confirmação
 - **Risco aceito:** quem descobrir a senha de alguém da equipe entra no painel (bloqueio de motos, localização e dados de clientes). Senha forte (mín. 12, com símbolo) continua obrigatória.
 - **Painel:** a tela Equipe não mostra mais a coluna "2FA" nem "2FA obrigatório". O fluxo de login continua tratando `SOFTWARE_TOKEN_MFA`/`MFA_SETUP` caso o MFA volte.
 - Revoga o "pool interno com MFA" do CLAUDE.md (arquitetura).
+
+## 2026-12-29 · Correções do dia a dia no dev (branch `fix/melhorias-dia-a-dia`) · status: proposta (sem mudança de contrato)
+
+Origem: análise de 72 h do J16 da VLT-0059 e do banco do dev.
+
+1. **Trava pronta logo após reinício da ponte.** A ponte só descobria que o J16 não informa a bateria depois de 5 min sem tensão, e esquecia ao reiniciar (07:00, deploy): nesse tempo a trava não recebia amostras. Agora lê `Tracker.model` (novo `SELECT` na coluna para `volti_bridge`; vazio = J16, como na API) e publica já na primeira posição. Sem o GRANT novo, segue com a consulta antiga. A regra do corte não muda.
+2. **Expurgos também depois de ligar.** Os jobs das 03:30 (trajetos vencidos, LGPD) e 04:15 (tabelas técnicas) nunca rodavam no dev, desligado das 23h às 7h. Rodam também 2 e 3 min depois de a API subir, com o mesmo lock.
+3. **Replay não corta o fim.** `GET /vehicles/{id}/track` devolvia os 20.000 pontos mais antigos da janela. Acima desse teto devolve um ponto a cada N, contado do mais novo.
+4. **Alerta de conexão se resolve sozinho.** A moto voltou a ter conexão → os `vehicle_offline` não resolvidos dela (inclusive atribuídos) viram `resolved`, com o motivo.
+5. **Moto parada grava um ponto de trajeto por minuto.** Eram 12 por minuto (98% da tabela). Abaixo de 3 km/h grava a primeira posição, uma a cada 60 s e qualquer deslocamento acima de 25 m; a partir de 3 km/h, todas. Trava, cercas, alertas e mapa ao vivo continuam recebendo todas as posições.
+6. **Emulador GT06 só no e2e.** Profile próprio (`gt06-emulator`): o `gt06.sh e2e` sobe e remove; o `gt06.sh init` remove o que ficou ligado. O histórico dele no Traccar não foi apagado.

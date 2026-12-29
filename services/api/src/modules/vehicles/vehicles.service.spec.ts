@@ -24,6 +24,36 @@ function renderedSql(prisma: ReturnType<typeof setup>['prisma']): string {
   return Prisma.sql(strings, ...(values as Prisma.Sql[])).sql.replace(/\s+/g, ' ');
 }
 
+describe('trajeto da moto (replay)', () => {
+  const q = { from: '2026-12-22T00:00:00.000Z', to: '2026-12-29T00:00:00.000Z' };
+  const p = (iso: string) => ({ lat: 1, lng: 2, speedKmh: 0, recordedAt: new Date(iso) });
+
+  it('até 20.000 pontos: devolve todos', async () => {
+    const { service, prisma } = setup();
+    prisma.vehicle.findUnique.mockResolvedValue({ id: VEHICLE_ID } as any);
+    prisma.trackPoint.count.mockResolvedValue(20_000);
+    prisma.trackPoint.findMany.mockResolvedValue([p('2026-12-28T23:59:55.000Z')] as any);
+    const res = await service.track(VEHICLE_ID, q.from, q.to);
+    expect(res.points).toEqual([{ lat: 1, lng: 2, speedKmh: 0, recordedAt: '2026-12-28T23:59:55.000Z' }]);
+    expect(prisma.trackPoint.findMany.mock.calls[0][0]).not.toHaveProperty('take');
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('acima disso: um ponto a cada N contado do mais novo (o fim do período nunca é cortado)', async () => {
+    const { service, prisma } = setup();
+    prisma.vehicle.findUnique.mockResolvedValue({ id: VEHICLE_ID } as any);
+    prisma.trackPoint.count.mockResolvedValue(100_001);
+    prisma.$queryRaw.mockResolvedValue([p('2026-12-22T00:00:00.000Z'), p('2026-12-28T23:59:55.000Z')] as any);
+    const res = await service.track(VEHICLE_ID, q.from, q.to);
+    expect(res.points.map((x) => x.recordedAt)).toEqual(['2026-12-22T00:00:00.000Z', '2026-12-28T23:59:55.000Z']);
+    expect(prisma.trackPoint.findMany).not.toHaveBeenCalled();
+    const sql = renderedSql(prisma);
+    expect(sql).toContain('row_number() OVER (ORDER BY "recordedAt" DESC, "id")');
+    expect(sql).toContain('WHERE (rn - 1) % ? = 0 ORDER BY "recordedAt" ASC');
+    expect((prisma.$queryRaw.mock.calls[0] as unknown[]).at(-1)).toBe(6); // 100.001 / 20.000, arredondado para cima
+  });
+});
+
 describe('Retirada em galpão: moto fora da rua', () => {
   it('nearby do cliente só traz moto free sem depotId (exclui galpão e awaiting_pickup)', async () => {
     const { service, prisma } = setup();

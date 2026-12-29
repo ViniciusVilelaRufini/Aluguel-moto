@@ -46,7 +46,7 @@ interface Ctx {
   registryCtl: { hang: boolean; calls: number };
 }
 
-interface StartOpts { consoleSweepMs?: number; beforeStart?: (broker: FakeBroker) => Promise<void>; iotMode?: 'local' | 'aws'; version?: string | undefined; notifications?: boolean; publishTimeoutMs?: number; subscribeTimeoutMs?: number; serverStatus?: number; socketDeviceIds?: number[] }
+interface StartOpts { batteryless?: string[]; consoleSweepMs?: number; beforeStart?: (broker: FakeBroker) => Promise<void>; iotMode?: 'local' | 'aws'; version?: string | undefined; notifications?: boolean; publishTimeoutMs?: number; subscribeTimeoutMs?: number; serverStatus?: number; socketDeviceIds?: number[] }
 
 async function start(opts: StartOpts | 'local' | 'aws' = {}): Promise<Ctx> {
   const o: StartOpts = typeof opts === 'string' ? { iotMode: opts } : opts;
@@ -77,7 +77,7 @@ async function start(opts: StartOpts | 'local' | 'aws' = {}): Promise<Ctx> {
   const mqtt = broker.client('bridge');
   if (o.socketDeviceIds) traccar.socketDeviceIds = o.socketDeviceIds;
   const socketRef: { current?: TraccarSocket } = {};
-  const bridge = new Bridge(mqtt, rest, { things }, {
+  const bridge = new Bridge(mqtt, rest, { things, batteryless: () => new Set(o.batteryless ?? []) }, {
     iotMode: o.iotMode ?? 'local', battery: '72v', now: () => now.value, log, publishTimeoutMs: o.publishTimeoutMs, subscribeTimeoutMs: o.subscribeTimeoutMs,
     reopenSocket: () => socketRef.current?.reopen() ?? false, consoleSweepMs: o.consoleSweepMs,
   });
@@ -772,6 +772,14 @@ describe('Bridge (Traccar falso + broker em memória)', () => {
     c.traccar.push({ positions: [noPower(142, T0 + BATTERY_UNKNOWN_CAP_MS + 70_000)] });
     await waitFor(() => out(c, `motos/${T}/telemetria`).length === 2);
     expect(out(c, `motos/${T}/telemetria`)[1]).toMatchObject({ bateria_pct: 0, bateria_conhecida: false });
+  });
+
+  it('modelo sem leitura de bateria no cadastro (J16): a ponte recém-iniciada publica na primeira posição, sem os 5 min', async () => {
+    // Dev 2026-12-29: depois de cada reinício (07:00, deploy) a trava ficava ~5 min sem amostras.
+    c = await start({ batteryless: [T] });
+    c.traccar.push({ positions: [position({ id: 150, deviceId: 1, fixTime: iso(T0 - 500), serverTime: iso(T0), attributes: { blocked: false, ignition: false, rssi: 4 } })] });
+    await waitFor(() => out(c, `motos/${T}/telemetria`).length === 1);
+    expect(out(c, `motos/${T}/telemetria`)[0]).toMatchObject({ bateria_pct: 0, bateria_conhecida: false, travada: false });
   });
 
   it('log telemetry_held limitado: no máximo um por minuto por moto e motivo', async () => {

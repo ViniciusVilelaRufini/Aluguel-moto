@@ -40,6 +40,29 @@ describe('AlertsListeners (fila alertas)', () => {
   });
 });
 
+describe('conexão da moto', () => {
+  function connectivity() {
+    const alerts = { create: jest.fn().mockResolvedValue({}), resolveOpen: jest.fn().mockResolvedValue(1) };
+    const prisma = { vehicle: { findUnique: jest.fn().mockResolvedValue(null) }, rental: { findFirst: jest.fn().mockResolvedValue(null) } };
+    return { alerts, l: new AlertsListeners(alerts as never, prisma as never, { publish: jest.fn(), subscribe: jest.fn() } as never) };
+  }
+  const ev = (online: boolean) => ({ thingName: 'moto-0001', vehicleId: VEHICLE, online, ts: '2026-12-29T10:00:00.000Z' });
+
+  it('voltou a ter conexão → resolve os vehicle_offline abertos da moto, sem criar alerta', async () => {
+    const { l, alerts } = connectivity();
+    await l.onConnectivity(ev(true));
+    expect(alerts.resolveOpen).toHaveBeenCalledWith('vehicle_offline', VEHICLE, 'Resolvido automaticamente: a moto voltou a ter conexão.');
+    expect(alerts.create).not.toHaveBeenCalled();
+  });
+
+  it('perdeu a conexão → cria o alerta e não resolve nada', async () => {
+    const { l, alerts } = connectivity();
+    await l.onConnectivity(ev(false));
+    expect(alerts.create).toHaveBeenCalledWith(expect.objectContaining({ type: 'vehicle_offline', vehicleId: VEHICLE }));
+    expect(alerts.resolveOpen).not.toHaveBeenCalled();
+  });
+});
+
 describe('zone_speed_exceeded (spec GT06 §10)', () => {
   it('alerta high em zona de 6 km/h e medium em 20, com aluguel e posição da moto', async () => {
     const alerts = { create: jest.fn().mockResolvedValue({}) };

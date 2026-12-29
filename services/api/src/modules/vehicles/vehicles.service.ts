@@ -32,6 +32,8 @@ import { depotsLeavingCharged, movement, recordMovements, type MovementInput } f
 /** Relações lidas junto com a moto (contrato v2: modelo do catálogo). */
 const VEHICLE_INCLUDE = { tracker: { select: { id: true, controlMode: true, firmwareVersion: true, simCard: { select: { id: true, iccid: true, msisdn: true, carrier: true, apn: true, status: true } } } }, vehicleModel: { select: VEHICLE_MODEL_SELECT } } as const;
 
+/** Teto de pontos de um replay; acima dele os pontos são espaçados (nunca cortados no fim). */
+const TRACK_MAX_POINTS = 20_000;
 const TRACK_MAX_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 /** Persistência da telemetria no Postgres no máximo a cada 30 s por moto (o estado ao vivo fica no Redis). */
 const DB_WRITE_INTERVAL_MS = 30_000;
@@ -359,6 +361,24 @@ export class VehiclesService {
     return (await this.enrich([updated], true))[0];
   }
 
+  /**
+   * Um ponto a cada `step`, contado do mais novo para o mais antigo: o último do período sempre vem. As colunas são `timestamp`
+   * sem fuso em UTC; os limites vão convertidos.
+   */
+  private sampledTrack(vehicleId: string, from: Date, to: Date, now: Date, step: number) {
+    return this.prisma.$queryRaw<Array<{ lat: number; lng: number; speedKmh: number; recordedAt: Date }>>`
+      SELECT "lat", "lng", "speedKmh", "recordedAt" FROM (
+        SELECT "lat", "lng", "speedKmh", "recordedAt", row_number() OVER (ORDER BY "recordedAt" DESC, "id") AS rn
+        FROM "TrackPoint"
+        WHERE "vehicleId" = ${vehicleId}::uuid
+          AND "recordedAt" >= (${from.toISOString()}::timestamptz AT TIME ZONE 'UTC')
+          AND "recordedAt" < (${to.toISOString()}::timestamptz AT TIME ZONE 'UTC')
+          AND "expiresAt" > (${now.toISOString()}::timestamptz AT TIME ZONE 'UTC')
+      ) t
+      WHERE (rn - 1) % ${step} = 0
+      ORDER BY "recordedAt" ASC`;
+  }
+
   async track(id: string, fromIso: string, toIso: string) {
     const from = new Date(fromIso);
     const to = new Date(toIso);
@@ -366,11 +386,12 @@ export class VehiclesService {
     if (to.getTime() - from.getTime() > TRACK_MAX_WINDOW_MS) throw badRequest('Janela máxima de 7 dias.', [{ field: 'to', message: 'janela máxima de 7 dias' }]);
     const v = await this.prisma.vehicle.findUnique({ where: { id }, select: { id: true } });
     if (!v) throw notFound('Moto não encontrada.');
-    const points = await this.prisma.trackPoint.findMany({
-      where: { vehicleId: id, recordedAt: { gte: from, lt: to }, expiresAt: { gt: new Date() } },
-      orderBy: { recordedAt: 'asc' },
-      take: 20000,
-    });
+    const now = new Date();
+    const where = { vehicleId: id, recordedAt: { gte: from, lt: to }, expiresAt: { gt: now } };
+    const total = await this.prisma.trackPoint.count({ where });
+    const points = total <= TRACK_MAX_POINTS
+      ? await this.prisma.trackPoint.findMany({ where, orderBy: { recordedAt: 'asc' } })
+      : await this.sampledTrack(id, from, to, now, Math.ceil(total / TRACK_MAX_POINTS));
     return { vehicleId: id, points: points.map((p) => ({ lat: p.lat, lng: p.lng, speedKmh: p.speedKmh, recordedAt: p.recordedAt.toISOString() })) };
   }
 

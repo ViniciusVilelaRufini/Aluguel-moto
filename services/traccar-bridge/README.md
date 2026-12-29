@@ -139,7 +139,7 @@ Para a API nada muda: mesmos tópicos (`packages/contracts/mqtt.md`), mesmos sch
   injetável) → `console_falha` `timeout`. Eventos saem em `motos/{t}/eventos` (QoS 1). Payload inválido → log
   `console_invalid`, nada enviado. Os logs só levam `thingName` e `comandoId`, nunca o texto nem a resposta (podem conter
   localização). Replay de conexão (resposta antiga) nunca vira resposta de console.
-- **Registro** IMEI → thingName: `Tracker` com `controlMode = relay_only` (papel `volti_bridge`, só SELECT em 3 colunas), relido a
+- **Registro** IMEI → thingName: `Tracker` com `controlMode = relay_only` (papel `volti_bridge`, só SELECT em 4 colunas; `model` diz se o aparelho informa a bateria: J16 não informa, e a telemetria dele sai já na primeira posição depois de um reinício), relido a
   cada `REGISTRY_REFRESH_MS` e, para IMEI desconhecido, no máximo a cada 10 s **sem segurar a fila de entrada** (a mensagem que
   disparou a releitura é descartada como desconhecida; as seguintes já mapeiam; uma releitura em voo por vez). Log
   `traccar_unknown_device` 1/min por IMEI. Thing com IMEI trocado, removido ou devolvido recomeça sem memória (bit de corte, envio
@@ -236,7 +236,7 @@ docker compose --profile gt06 up -d traccar bridge-db-grants traccar-bridge gt06
 - `traccar`: `traccar/traccar:6.16.0-ubuntu` (mínimo 6.7.0), banco `traccar` próprio (papel `traccar`), só o protocolo `gt06`.
   Portas só em `127.0.0.1`: 5023 (GT06) e 8082 (painel/REST, `admin@volti.local` / `volti-dev-traccar`). JDBC com `sslmode=prefer`
   (o Postgres do compose não oferece TLS; no AWS é `require`).
-- `bridge-db-grants`: uma vez, espera a tabela `"Tracker"` e dá `GRANT SELECT ("imei","thingName","controlMode")` ao papel
+- `bridge-db-grants`: uma vez, espera a tabela `"Tracker"` e dá `GRANT SELECT ("imei","thingName","controlMode","model")` ao papel
   `volti_bridge` (`infra/postgres/`). Sem a API ter migrado ele falha após ~5 min e a ponte não sobe. Volume do Postgres criado
   antes do profile: aplique `infra/postgres/traccar-db.sql` à mão (`docker compose exec -T postgres psql -U volti -d volti < infra/postgres/traccar-db.sql`).
 - `traccar-bridge`: `IOT_MODE=local` (Mosquitto), cria o admin do Traccar (`TRACCAR_BOOTSTRAP_ADMIN`), lê o registro com o papel

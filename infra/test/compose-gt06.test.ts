@@ -58,7 +58,7 @@ describe('docker-compose.yml: profile gt06 (spec GT06 §7)', () => {
   });
 
   it('o papel da ponte só lê as colunas do registro IMEI -> thing (GRANT por coluna, depois das migrações)', () => {
-    expect(grantsSql).toContain('GRANT SELECT ("imei", "thingName", "controlMode") ON "Tracker" TO volti_bridge;');
+    expect(grantsSql).toContain('GRANT SELECT ("imei", "thingName", "controlMode", "model") ON "Tracker" TO volti_bridge;');
     expect(grantsSql).not.toMatch(/GRANT (ALL|INSERT|UPDATE|DELETE)/i);
     const g = service(compose, 'bridge-db-grants');
     expect(g).toContain('./infra/postgres/bridge-grants.sql:/bridge-grants.sql:ro');

@@ -197,8 +197,9 @@ services:
 
   # Emulador GT06 (imagem da ponte, construída pelo serviço acima) para o e2e: GT06_SCENARIO=parked (padrão) ou
   # ride-then-stop (gt06.sh e2e). A tensão segue BATTERY_MODEL. Nenhum segredo.
+  # Só para o `gt06.sh e2e` (sobe no começo, sai no fim): ligado sempre, gravava uma posição falsa a cada poucos segundos no Traccar.
   gt06-emulator:
-    profiles: ["gt06"]
+    profiles: ["gt06-emulator"]
     image: volti/traccar-bridge:dev
     restart: unless-stopped
     cap_drop: [NET_RAW]
