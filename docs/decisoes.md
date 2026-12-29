@@ -1511,3 +1511,4 @@ Origem: análise de 72 h do J16 da VLT-0059 e do banco do dev.
 
 1. **HTML do painel com `Cache-Control: no-cache`.** Depois de publicar, o navegador de quem já usava o painel continuava abrindo a tela antiga (cache heurístico, sem cabeçalho). O `admin.sh publish-panel` grava `no-cache` em tudo fora de `_next/static`; os arquivos com hash no nome não mudam.
 2. **Ficha da moto em telas médias.** Bloquear e Desbloquear ficam um embaixo do outro quando a ficha tem 320 px (janela abaixo de 1024 px).
+3. **Ações dos alertas sempre visíveis.** Os botões da linha quebram de linha quando não cabem, em qualquer largura; antes, só abaixo de 640 px, e em 1280 px "Resolver" ficava escondido.

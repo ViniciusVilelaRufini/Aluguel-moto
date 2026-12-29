@@ -87,7 +87,7 @@ export default function AlertsPage() {
           { key: 'priority', label: 'Nível', render: (r) => <Badge size="sm" tone={priorityTone(r.priority)} icon={TYPE_INFO[r.type]?.[1] ?? 'Info'}>{PRIORITY_LABEL[r.priority]}</Badge> },
           { key: 'type', label: 'Alerta', render: (r) => (
             <div>
-              <div style={{ fontWeight: 600 }}>{TYPE_INFO[r.type]?.[0] ?? r.type}</div>
+              <div style={{ fontWeight: 600, whiteSpace: 'normal' }}>{TYPE_INFO[r.type]?.[0] ?? r.type}</div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'normal', maxWidth: 420 }}>{r.message}{r.assigneeName ? ` · ${r.assigneeName}` : ''}</div>
             </div>
           ) },

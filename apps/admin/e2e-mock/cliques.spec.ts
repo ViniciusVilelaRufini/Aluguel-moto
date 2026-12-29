@@ -67,3 +67,16 @@ for (const width of [1440, 928, 390]) {
     for (const b of [page.getByTestId('cmd-lock'), unlock]) await expect(b).toBeInViewport({ ratio: 1 });
   });
 }
+
+for (const width of [1440, 1280, 1024, 928, 768, 700, 390]) {
+  test(`alertas: ações de cada linha inteiras, sem rolar para o lado, em ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 889 });
+    await loginMocked(page);
+    await page.goto('/alerts');
+    const row = page.locator('.alert-actions').filter({ has: page.getByTestId('alert-lock') }).first();
+    await row.waitFor();
+    await page.waitForTimeout(400);
+    await shot(page, `cliques-alertas-${width}`);
+    for (const b of await row.getByRole('button').all()) await expect(b).toBeInViewport({ ratio: 1 });
+  });
+}
