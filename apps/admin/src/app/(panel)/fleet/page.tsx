@@ -219,19 +219,26 @@ export default function FleetPage() {
     map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 80, maxZoom: 15, duration: 0 });
   }, [vehicles, mapReady]);
 
+  // Num link direto (/fleet?vehicle=), a lista pode chegar depois do mapa: espera a moto existir para centralizar.
+  const selectedLoaded = useMemo(() => !!selected && vehicles.some((v) => v.id === selected), [vehicles, selected]);
+  /** Moto em que o mapa já foi centralizado: uma vez por seleção, para não puxar o mapa de quem o arrastou. */
+  const centeredOn = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (!mapReady || !map) return;
+    if (!mapReady || !map) { centeredOn.current = null; return; }
+    if (centeredOn.current !== selected) centeredOn.current = null;
     map.setFilter('vehicle-selected', ['==', ['get', 'id'], selected ?? '']);
     map.setLayoutProperty('vehicles-icon', 'icon-size', ['case', ['==', ['get', 'id'], selected ?? ''], 0.7, 0.5] as never);
     const v = vehicles.find((x) => x.id === selected);
     const pulse = pulseRef.current;
     if (v && pulse) pulse.setLngLat([v.lng, v.lat]).addTo(map);
     else pulse?.remove();
-    if (v && !replay) map.easeTo({ center: [v.lng, v.lat], zoom: Math.max(map.getZoom(), 15), duration: prefersReducedMotion() ? 0 : 600 });
-    // Centraliza só ao trocar de moto.
+    if (!v || replay || centeredOn.current === v.id) return;
+    centeredOn.current = v.id;
+    map.easeTo({ center: [v.lng, v.lat], zoom: Math.max(map.getZoom(), 15), duration: prefersReducedMotion() ? 0 : 600 });
+    // Centraliza só ao trocar de moto (ou quando a moto selecionada termina de carregar).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, mapReady]);
+  }, [selected, selectedLoaded, mapReady]);
 
   // Mapa de calor de demanda (últimos 7 dias).
   const canHeat = canOpen(groups, 'zones') || groups.includes('admin') || groups.includes('operacao');
