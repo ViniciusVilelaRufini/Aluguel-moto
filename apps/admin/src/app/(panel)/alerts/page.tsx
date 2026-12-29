@@ -16,8 +16,12 @@ import type { S } from '@/lib/types';
 import { DataTable, ErrorNote, Field, Modal, Page, PageHeader, Pill, ReasonDialog, Select, usePagedQuery, useToast } from '@/components/ui';
 import { Alert } from '@/ds/Alert';
 import { Badge } from '@/ds/Badge';
+import { Icon } from '@/ds/Icon';
 import { Button } from '@/ds/Button';
 import { SegmentedControl } from '@/ds/SegmentedControl';
+
+import { ALERT_RESOLUTIONS, canLockFromAlert } from '@/lib/quick-actions';
+import { QuickLockDialog } from '@/components/QuickLockDialog';
 
 const TYPE_INFO = ALERT_TYPE;
 
@@ -35,6 +39,7 @@ export default function AlertsPage() {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('open');
   const [resolving, setResolving] = useState<S<'Alert'> | null>(null);
+  const [locking, setLocking] = useState<string | null>(null);
   const [assigning, setAssigning] = useState<S<'Alert'> | null>(null);
   const canManage = can(groups, 'alert.manage');
   // Task 14: o financeiro resolve os alertas de pagamento (atribuir exige a lista da equipe, que ele não lê).
@@ -99,19 +104,23 @@ export default function AlertsPage() {
           } },
           { key: 'createdAt', label: 'Quando', align: 'right', render: (r) => timeAgo(r.createdAt) },
           { key: 'a', label: '', align: 'right', render: (r) => r.status === 'resolved' ? <Pill>Resolvido</Pill> : (
-            <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+            <div className="alert-actions" style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
               {r.vehicleId && <Button size="sm" variant="secondary" style={{ color: 'var(--text-primary)', borderColor: 'var(--border-strong)' }} onClick={() => router.push(`/fleet?vehicle=${r.vehicleId}`)}>Ver no mapa</Button>}
-              {canManage && <Button size="sm" variant="secondary" style={{ color: 'var(--text-primary)', borderColor: 'var(--border-strong)' }} onClick={() => setAssigning(r)}>{r.assigneeId ? 'Reatribuir' : 'Atribuir'}</Button>}
+              {canLockFromAlert(groups, r) && <Button size="sm" variant="danger" testId="alert-lock" onClick={() => setLocking(r.vehicleId!)}>Bloquear</Button>}
+              {canManage && me?.id && r.assigneeId !== me.id && <Button size="sm" variant="secondary" style={{ color: 'var(--text-primary)', borderColor: 'var(--border-strong)' }} testId="alert-take" disabled={assign.isPending} onClick={() => assign.mutate({ id: r.id, assigneeId: me.id })}>Eu resolvo</Button>}
+              {canManage && <button type="button" className="icon-btn" aria-label="Passar para outra pessoa" title="Passar para outra pessoa" data-testid="alert-assign" onClick={() => setAssigning(r)}><Icon name="UserPlus" size={16} /></button>}
               {canResolve && <Button size="sm" variant="dark" onClick={() => setResolving(r)}>Resolver</Button>}
             </div>
           ) },
         ]}
       /></div>
+      {locking && <QuickLockDialog vehicleId={locking} onClose={() => setLocking(null)} />}
       {assigning && <AssignModal alert={assigning} meId={me?.id} busy={assign.isPending} error={assign.error} onClose={() => { assign.reset(); setAssigning(null); }} onAssign={(assigneeId, name) => assign.mutate({ id: assigning.id, assigneeId, name })} />}
       <ReasonDialog
         open={!!resolving}
         title="Resolver alerta"
         description={resolving ? `${TYPE_INFO[resolving.type]?.[0] ?? resolving.type}${resolving.vehicleCode ? ` · ${resolving.vehicleCode}` : ''}${resolving.depotId && depotNames.get(resolving.depotId) ? ` · ${depotNames.get(resolving.depotId)}` : ''}` : undefined}
+        reasons={ALERT_RESOLUTIONS}
         confirmLabel="Resolver"
         onClose={() => setResolving(null)}
         onConfirm={async (resolution) => {

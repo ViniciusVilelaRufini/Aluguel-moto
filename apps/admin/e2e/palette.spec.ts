@@ -42,6 +42,7 @@ test.describe('paleta de comandos e atalhos', () => {
   test('diálogo de comando prende o foco e devolve ao botão ao fechar', async ({ page }) => {
     await page.goto('/fleet?code=VLT-0001');
     await expect(page.getByTestId('vehicle-sheet')).toBeVisible();
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-horn').click();
     await expect(page.getByTestId('reason-input')).toBeFocused();
     for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');

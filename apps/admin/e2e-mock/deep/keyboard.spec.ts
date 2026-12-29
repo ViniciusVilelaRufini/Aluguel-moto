@@ -34,6 +34,7 @@ test.describe('teclado: dialogos', () => {
   test('comando: Enter dentro do campo de motivo nao envia sem querer (textarea) e Esc fecha so o dialogo', async ({ page }) => {
     await loginMocked(page);
     await openVehicle(page, 'VLT-001');
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-horn').click();
     await page.getByTestId('reason-input').fill('abc');
     await page.keyboard.press('Enter');
@@ -46,6 +47,7 @@ test.describe('teclado: dialogos', () => {
   test('historico da moto', async ({ page }) => {
     await loginMocked(page);
     await openVehicle(page, 'VLT-001');
+    await page.getByTestId('more-actions').locator('summary').click();
     await dialogKeyboard(page, page.getByRole('button', { name: 'Histórico' }), page.getByRole('dialog', { name: /Histórico de/ }), 'historico');
   });
 
@@ -53,7 +55,7 @@ test.describe('teclado: dialogos', () => {
     await loginMocked(page);
     await page.goto('/alerts');
     await expect(page.getByTestId('alerts-table').getByTestId('row').first()).toBeVisible();
-    await dialogKeyboard(page, page.getByTestId('alerts-table').getByRole('button', { name: /Atribuir/ }).first(), page.getByTestId('assign-dialog'), 'atribuir');
+    await dialogKeyboard(page, page.getByTestId('alerts-table').getByRole('button', { name: 'Passar para outra pessoa' }).first(), page.getByTestId('assign-dialog'), 'atribuir');
   });
 
   test('resolver alerta', async ({ page }) => {

@@ -206,16 +206,16 @@ void main() {
       expect(find.text('Em corrida · Por minuto · Seguro básico'), findsOneWidget);
       expect(find.textContaining('km rodad'), findsNothing);
 
-      await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
+      await t.tap(find.widgetWithText(VoltiButton, 'Travar moto'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
       expect(backend.paused, isTrue);
       expect(find.textContaining('R\$'), findsNothing);
       expect(find.widgetWithText(VoltiButton, 'Destravar'), findsOneWidget);
       // Trava ainda pendente (rastreador so rele espera a moto parar): estado neutro.
-      expect(find.text('Pausando… mantenha a moto parada · Por minuto · Seguro básico'), findsOneWidget);
+      expect(find.text('Travando… mantenha a moto parada · Por minuto · Seguro básico'), findsOneWidget);
       await t.pump(const Duration(seconds: 31));
-      expect(find.text('Corrida pausada · Por minuto · Seguro básico'), findsOneWidget);
+      expect(find.text('Moto travada · Por minuto · Seguro básico'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
 
@@ -379,11 +379,32 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('reportar: um dialogo com chips selecionaveis e "So reportar", sem troca de moto', (t) async {
+    testWidgets('corrida: so Travar moto e Devolver em destaque; o resto em "Mais opcoes" e o SOS sempre a vista', (t) async {
       await pumpRide(t);
-      await t.tap(find.text('Reportar problema'));
+      expect(find.widgetWithText(VoltiButton, 'Travar moto'), findsOneWidget);
+      expect(find.widgetWithText(VoltiButton, 'Devolver moto'), findsOneWidget);
+      expect(find.byKey(const Key('sos-button')), findsOneWidget);
+      const rare = ['Trocar bateria', 'Reportar problema', 'Compartilhar trajeto'];
+      for (final label in rare) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+      await t.tap(find.byKey(const Key('ride-more')));
       await t.pump();
       await t.pump(const Duration(milliseconds: 500));
+      for (final label in rare) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('reportar: um dialogo com chips selecionaveis e "So reportar", sem troca de moto', (t) async {
+      await pumpRide(t);
+      await t.tap(find.byKey(const Key('ride-more')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      await t.tap(find.text('Reportar problema'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 900));
       expect(find.text('Qual o problema?'), findsOneWidget);
       // Retirada em galpao: sem troca de moto no meio da corrida.
       expect(find.text('Trocar de moto sem nova taxa'), findsNothing);

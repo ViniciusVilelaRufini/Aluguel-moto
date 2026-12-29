@@ -55,6 +55,7 @@ test('Receber no galpão: moto fora do galpão (422 vehicle-not-at-depot) explic
   const mock = await loginMocked(page, { group: 'admin' });
   mock.db.returnNotAtDepot = true;
   await openSheet(page, 'VLT-002');
+  await page.getByTestId('more-actions').locator('summary').click();
   await expect(page.getByTestId('vehicle-force-end')).toBeVisible(); // admin vê os dois
   await page.getByTestId('vehicle-receive-depot').click();
   await fillInspection(page);
@@ -100,6 +101,7 @@ test('Registrar chegada: a busca só lista motos com aluguel em andamento', asyn
 test('Suporte não vê Receber no galpão nem Registrar chegada', async ({ page }) => {
   await loginMocked(page, { group: 'suporte' });
   await openSheet(page, 'VLT-002');
+  await page.getByTestId('more-actions').locator('summary').click();
   await expect(page.getByTestId('vehicle-force-end')).toBeVisible();
   await expect(page.getByTestId('vehicle-receive-depot')).toHaveCount(0);
   await page.goto('/entregas');

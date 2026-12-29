@@ -98,6 +98,16 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <div style={{ font: 'var(--type-label)', marginBottom: 6, fontWeight: 600 }}>{children}</div>;
 }
 
+/** Conteúdo recolhido por padrão (`<details>` nativo: teclado e leitor de tela já funcionam). */
+export function Disclosure({ title, testId, children }: { title: string; testId?: string; children: ReactNode }) {
+  return (
+    <details className="disclosure" data-testid={testId}>
+      <summary><Icon name="ChevronRight" size={16} />{title}</summary>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '4px 0 12px' }}>{children}</div>
+    </details>
+  );
+}
+
 /** Estado vazio: ícone, frase que explica e, quando faz sentido, a ação que resolve. */
 export function Empty({ children, icon, hint, action, compact }: { children: ReactNode; icon?: string; hint?: ReactNode; action?: ReactNode; compact?: boolean }) {
   return (
@@ -278,8 +288,10 @@ export class FieldError extends Error {}
 
 /** Ação com motivo obrigatório e confirmação explícita. */
 export function ReasonDialog({
-  open, title, description, confirmLabel, cancelLabel = 'Cancelar', danger, minLength = 3, onClose, onConfirm, children, testId,
+  open, title, description, confirmLabel, cancelLabel = 'Cancelar', danger, minLength = 3, reasons, onClose, onConfirm, children, testId,
 }: {
+  /** Motivos prontos: um clique preenche o campo, que continua editável. */
+  reasons?: string[];
   open: boolean; title: string; description?: ReactNode; confirmLabel: string; /** Rótulo de fechar sem confirmar; use "Voltar" quando a confirmação também começa com "Cancelar". */ cancelLabel?: string; danger?: boolean; minLength?: number;
   onClose: () => void; onConfirm: (reason: string) => Promise<void>; children?: ReactNode; testId?: string;
 }) {
@@ -305,8 +317,15 @@ export function ReasonDialog({
       </>}>
       {description && <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>{description}</div>}
       {children}
+      {reasons && (
+        <div role="group" aria-label="Motivos prontos" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {reasons.map((r) => (
+            <button key={r} type="button" className="reason-chip" aria-pressed={reason === r} onClick={() => setReason(r)}>{r}</button>
+          ))}
+        </div>
+      )}
       <Field label="Motivo" error={touched && invalid ? 'Informe o motivo (mínimo de 3 caracteres)' : undefined} hint="Fica registrado na auditoria.">
-        <TextArea testId="reason-input" value={reason} onChange={setReason} placeholder="Descreva o motivo" />
+        <TextArea testId="reason-input" value={reason} onChange={setReason} placeholder={reasons ? 'Escolha acima ou escreva o motivo' : 'Descreva o motivo'} />
       </Field>
       <ErrorNote error={error} />
     </Modal>

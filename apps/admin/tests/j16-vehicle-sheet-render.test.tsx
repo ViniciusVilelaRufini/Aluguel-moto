@@ -42,6 +42,6 @@ describe('VehicleSheet (J16)', () => {
     expect(text).toContain('Sem endereço');
     expect(text).not.toContain('R. Antiga');
     expect(html).not.toContain('vehicle-address-updated');
-    expect(text).toMatch(/Travada\|+Sim/);
+    expect(html).toMatch(/data-testid="vehicle-lock-state"[^>]*>Travada</);
   });
 });

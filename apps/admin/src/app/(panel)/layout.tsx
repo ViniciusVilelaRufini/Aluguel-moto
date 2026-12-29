@@ -87,7 +87,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const items = menu.map((m) => ({ value: m.href, label: m.label, icon: m.icon, badge: m.key === 'alerts' && openAlerts != null && openAlerts > 0 ? openAlerts : undefined }));
+  const items = menu.map((m) => ({ value: m.href, label: m.label, icon: m.icon, section: m.section, badge: m.key === 'alerts' && openAlerts != null && openAlerts > 0 ? openAlerts : undefined }));
   // P2-11: "sem sinal" pelo rastreador desconectado (online), não pelo status (moto alugada sem sinal continua `rented`).
   const offline = signalCount(vehicles);
   const name = me.staff?.name?.trim() || me.email;
@@ -109,7 +109,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
             <Initials name={name} />
             <div className="nav-footer-name" style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,.55)' }}>{groupLabel} · 2FA</div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,.55)' }}>{groupLabel}</div>
             </div>
             <button onClick={logout} aria-label="Sair" title="Sair" data-testid="logout" className="nav-logout" style={{ border: 0, background: 'transparent', color: 'rgba(255,255,255,.6)', cursor: 'pointer', padding: 6, borderRadius: 8 }}>
               <Icon name="LogOut" size={16} />

@@ -100,8 +100,8 @@ describe('regras da seção Motos', () => {
     expect(depotName(depots, undefined)).toBe('Na rua');
   });
 
-  it('menu Motos logo depois da Frota ao vivo, para admin e operação; ação de transferir idem', () => {
-    expect(menuFor(['operacao']).map((m) => m.key).slice(0, 2)).toEqual(['fleet', 'vehicles']);
+  it('menu Motos em Cadastros, para admin e operação; ação de transferir idem', () => {
+    expect(menuFor(['operacao']).filter((m) => m.section === 'Cadastros')[0].key).toBe('vehicles');
     expect(canOpen(['admin'], 'vehicles')).toBe(true);
     for (const g of ['suporte', 'financeiro', 'campo'] as const) expect(canOpen([g], 'vehicles')).toBe(false);
     expect(can(['operacao'], 'vehicle.transfer')).toBe(true);

@@ -34,7 +34,7 @@ export const SWAP_MAX_DISTANCE_M = 200;
 /** Auditoria run-4: trava da pausa recusada na hora em moto `relay_only` (409, o aluguel continua `active`). */
 export const PAUSE_LOCK_REFUSED_MESSAGE = 'Não foi possível travar a moto; pare a moto e tente pausar de novo.';
 /** Auditoria run-4: trava da pausa terminou sem corte (`relay_only`); o aluguel volta a `active`. */
-export const PAUSE_LOCK_FAILED_MESSAGE = 'A moto não parou; pare e peça a pausa de novo.';
+export const PAUSE_LOCK_FAILED_MESSAGE = 'A moto não parou; pare e peça para travar de novo.';
 type RentalWithVehicle = Rental & { vehicle: Vehicle };
 
 /** Leitura e ações do aluguel em andamento (pausa, retomada, troca, foto, avaliação, SOS, "você está bem?"). */

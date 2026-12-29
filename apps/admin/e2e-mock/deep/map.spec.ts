@@ -111,6 +111,7 @@ test.describe('mapa da frota', () => {
     await page.mouse.move(p.x, p.y, { steps: 4 });
     await page.mouse.click(p.x, p.y);
     await expect(page.getByTestId('vehicle-sheet')).toBeVisible();
+    await page.getByTestId('technical-details').locator('summary').click();
     mock.emit('vehicle.position', { vehicleId: 'veh-003', lat: -23.5, lng: -46.6, speedKmh: 11.4, batteryPct: 33, status: 'rented', speedLimitKmh: 20, ts: new Date().toISOString() });
     await expect(page.getByTestId('vehicle-sheet').getByText('-23.5000, -46.6000')).toBeVisible({ timeout: 3000 });
     await expect(page.getByTestId('vehicle-sheet').getByText('11 km/h')).toBeVisible();
@@ -151,6 +152,7 @@ test.describe('tempo real: merge de overrides', () => {
     await openVehicle(page, 'VLT-001');
     await expect(page.getByTestId('live-indicator')).toHaveAttribute('data-connected', 'true');
     const sheet = page.getByTestId('vehicle-sheet');
+    await page.getByTestId('technical-details').locator('summary').click();
     mock.emit('vehicle.position', { vehicleId: 'veh-001', lat: -23.5, lng: -46.6, speedKmh: 5, batteryPct: 50, status: 'rented', speedLimitKmh: 20, ts: new Date().toISOString() });
     await expect(sheet.getByText('-23.5000, -46.6000')).toBeVisible({ timeout: 3000 });
     // o servidor tem posicao mais nova e a frota recarrega

@@ -150,8 +150,8 @@ void main() {
       backend.rentalValue = _counterRental(status: RentalStatus.paused);
       await _pump(t, const RideScreen(), now: _until.subtract(const Duration(days: 3)));
       // Continua: estado, plano, seguro, bateria e os botoes.
-      expect(find.text('Corrida pausada · Mensal · Seguro completo'), findsOneWidget);
-      expect(find.text('Pausada'), findsOneWidget);
+      expect(find.text('Moto travada · Mensal · Seguro completo'), findsOneWidget);
+      expect(find.text('Travada'), findsOneWidget);
       expect(find.text('Bateria'), findsOneWidget);
       expect(find.byKey(const Key('ride-pause')), findsOneWidget);
       _expectNoMoney(t);

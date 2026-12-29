@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { loginMocked } from '../login';
 import { calls, dshot, openVehicle, watch } from './util';
 
-const travada = (page: import('@playwright/test').Page) => page.getByTestId('vehicle-sheet').getByText('Travada', { exact: true }).locator('xpath=following-sibling::*');
+const travada = (page: import('@playwright/test').Page) => page.getByTestId('vehicle-lock-state');
 
 test.describe('frota: comandos remotos', () => {
   test('lock: pendente -> em andamento -> confirmado por command.updated, sem erros de console', async ({ page }) => {
@@ -37,10 +37,10 @@ test.describe('frota: comandos remotos', () => {
     await dshot(page, 'cmd-lock-failed');
   });
 
-  test('[BUG P2-01] depois de bloquear com sucesso a ficha passa a mostrar Travada = Sim', async ({ page }) => {
+  test('[BUG P2-01] depois de bloquear com sucesso a ficha passa a mostrar Travada', async ({ page }) => {
     const mock = await loginMocked(page);
     await openVehicle(page, 'VLT-002'); // rented => locked=false
-    await expect(travada(page)).toHaveText('Não');
+    await expect(travada(page)).toHaveText('Destravada');
     await expect(page.getByTestId('live-indicator')).toHaveAttribute('data-connected', 'true');
     await page.getByTestId('cmd-lock').click();
     await page.getByTestId('reason-input').fill('Teste travada');
@@ -50,10 +50,10 @@ test.describe('frota: comandos remotos', () => {
     mock.emit('command.updated', { commandId: 'cmd-1', vehicleId: 'veh-002', type: 'lock', status: 'confirmed' });
     await expect(page.getByTestId('command-state')).toHaveAttribute('data-status', 'confirmed');
     await page.waitForTimeout(1500);
-    await expect(travada(page), 'ficha segue dizendo Não depois do comando confirmado').toHaveText('Sim');
+    await expect(travada(page), 'ficha segue dizendo Destravada depois do comando confirmado').toHaveText('Travada');
   });
 
-  test('duplo clique em "Confirmar e enviar" envia um unico comando', async ({ page }) => {
+  test('duplo clique em "Desbloquear agora" envia um unico comando', async ({ page }) => {
     const mock = await loginMocked(page, { latencyMs: 400 });
     await openVehicle(page, 'VLT-001');
     await page.getByTestId('cmd-unlock').click();
@@ -66,6 +66,7 @@ test.describe('frota: comandos remotos', () => {
   test('speed_limit: acima de 32, decimal e negativo sao recusados; 20 envia speedLimitKmh=20', async ({ page }) => {
     const mock = await loginMocked(page);
     await openVehicle(page, 'VLT-001');
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-speed').click();
     await page.getByTestId('reason-input').fill('Limite de teste');
     await page.getByTestId('speed-limit-input').fill('33');
@@ -88,6 +89,7 @@ test.describe('frota: comandos remotos', () => {
   test('[BUG P2-02] limite de velocidade invalido anuncia UM unico alerta (role=alert duplicado)', async ({ page }) => {
     await loginMocked(page);
     await openVehicle(page, 'VLT-001');
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-speed').click();
     await page.getByTestId('reason-input').fill('Limite de teste');
     await page.getByTestId('speed-limit-input').fill('33');
@@ -100,6 +102,7 @@ test.describe('frota: comandos remotos', () => {
   test('comando com erro 500 do servidor mostra mensagem e mantem o dialogo aberto', async ({ page }) => {
     await loginMocked(page, { failPaths: ['/vehicles/veh-001/commands'] });
     await openVehicle(page, 'VLT-001');
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-horn').click();
     await page.getByTestId('reason-input').fill('Falha simulada');
     await page.getByTestId('confirm-action').click();
@@ -117,6 +120,7 @@ test.describe('frota: comandos remotos', () => {
   test('stolen_mode envia on=false quando escolhido Desligar', async ({ page }) => {
     const mock = await loginMocked(page);
     await openVehicle(page, 'VLT-001');
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-stolen').click();
     await page.getByTestId('command-dialog').locator('select').selectOption('off');
     await page.getByTestId('reason-input').fill('Recuperada');

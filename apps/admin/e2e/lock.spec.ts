@@ -29,6 +29,7 @@ test.describe('comandos da moto', () => {
     const v = await vehicleByCode(request, 'VLT-0002');
     await login(page, 'admin');
     await page.goto(`/fleet?vehicle=${v.id}`);
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-speed').click();
     await page.getByTestId('speed-limit-input').fill('40');
     await page.getByTestId('reason-input').fill('Teste de limite');

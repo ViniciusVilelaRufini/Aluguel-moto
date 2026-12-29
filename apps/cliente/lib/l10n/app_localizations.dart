@@ -733,13 +733,19 @@ abstract class AppLocalizations {
   /// No description provided for @pause.
   ///
   /// In pt, this message translates to:
-  /// **'Pausar'**
+  /// **'Travar moto'**
   String get pause;
+
+  /// No description provided for @moreOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais opções'**
+  String get moreOptions;
 
   /// No description provided for @pausedBadge.
   ///
   /// In pt, this message translates to:
-  /// **'Pausada'**
+  /// **'Travada'**
   String get pausedBadge;
 
   /// No description provided for @planTitle.
@@ -865,7 +871,7 @@ abstract class AppLocalizations {
   /// No description provided for @ridePaused.
   ///
   /// In pt, this message translates to:
-  /// **'Corrida pausada'**
+  /// **'Moto travada'**
   String get ridePaused;
 
   /// No description provided for @rideTitle.
@@ -3697,13 +3703,13 @@ abstract class AppLocalizations {
   /// No description provided for @ridePausing.
   ///
   /// In pt, this message translates to:
-  /// **'Pausando… mantenha a moto parada'**
+  /// **'Travando… mantenha a moto parada'**
   String get ridePausing;
 
   /// No description provided for @pausingBadge.
   ///
   /// In pt, this message translates to:
-  /// **'Pausando…'**
+  /// **'Travando…'**
   String get pausingBadge;
 
   /// No description provided for @rideEnding.
@@ -3727,13 +3733,13 @@ abstract class AppLocalizations {
   /// No description provided for @pauseRevertedTitle.
   ///
   /// In pt, this message translates to:
-  /// **'A pausa não foi concluída'**
+  /// **'A moto não travou'**
   String get pauseRevertedTitle;
 
   /// No description provided for @pauseRevertedText.
   ///
   /// In pt, this message translates to:
-  /// **'A moto não travou e a corrida continua. Pare e peça a pausa de novo.'**
+  /// **'A corrida continua. Pare a moto e toque em Travar moto de novo.'**
   String get pauseRevertedText;
 
   /// No description provided for @endRevertedTitle.
@@ -3751,13 +3757,13 @@ abstract class AppLocalizations {
   /// No description provided for @lateLockTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Corrida pausada'**
+  /// **'Moto travada'**
   String get lateLockTitle;
 
   /// No description provided for @lateLockText.
   ///
   /// In pt, this message translates to:
-  /// **'A moto foi travada. Retome pelo app para seguir.'**
+  /// **'Para seguir, toque em Destravar.'**
   String get lateLockText;
 
   /// No description provided for @gpsStaleTitle.
@@ -3859,7 +3865,7 @@ abstract class AppLocalizations {
   /// No description provided for @pauseRevertedGpsSleep.
   ///
   /// In pt, this message translates to:
-  /// **'A moto não travou porque o GPS dela está desligado com a ignição desligada. Ligue a ignição, deixe a moto parada e peça a pausa de novo.'**
+  /// **'A moto não travou porque o GPS dela está desligado com a ignição desligada. Ligue a ignição, deixe a moto parada e toque em Travar moto de novo.'**
   String get pauseRevertedGpsSleep;
 
   /// No description provided for @retryEnd.

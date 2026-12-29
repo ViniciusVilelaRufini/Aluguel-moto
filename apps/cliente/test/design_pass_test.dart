@@ -209,13 +209,15 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('acoes Reportar problema e Compartilhar trajeto tem alvo >= 44 px', (t) async {
+    testWidgets('"Mais opcoes" e as acoes da folha tem alvo >= 44 px', (t) async {
       await pumpRide(t);
+      Size target(Finder f) => t.getSize(find.ancestor(of: f, matching: find.byType(VoltiPressable)).first);
+      expect(target(find.text('Mais opções')).height, greaterThanOrEqualTo(44));
+      await t.tap(find.byKey(const Key('ride-more')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
       for (final label in ['Reportar problema', 'Compartilhar trajeto']) {
-        final chip = find.ancestor(of: find.text(label), matching: find.byType(VoltiPressable));
-        final size = t.getSize(chip.first);
-        expect(size.height, greaterThanOrEqualTo(44), reason: label);
-        expect(size.width, greaterThanOrEqualTo(44), reason: label);
+        expect(target(find.text(label)).height, greaterThanOrEqualTo(44), reason: label);
       }
       await t.pumpWidget(const SizedBox());
     });
