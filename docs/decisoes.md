@@ -1512,3 +1512,7 @@ Origem: análise de 72 h do J16 da VLT-0059 e do banco do dev.
 1. **HTML do painel com `Cache-Control: no-cache`.** Depois de publicar, o navegador de quem já usava o painel continuava abrindo a tela antiga (cache heurístico, sem cabeçalho). O `admin.sh publish-panel` grava `no-cache` em tudo fora de `_next/static`; os arquivos com hash no nome não mudam.
 2. **Ficha da moto em telas médias.** Bloquear e Desbloquear ficam um embaixo do outro quando a ficha tem 320 px (janela abaixo de 1024 px).
 3. **Ações dos alertas sempre visíveis.** Os botões da linha quebram de linha quando não cabem, em qualquer largura; antes, só abaixo de 640 px, e em 1280 px "Resolver" ficava escondido.
+
+## 2026-12-29 · mapa centraliza na moto do link direto (branch `fix/mapa-centraliza-moto`) · status: aprovada (usuário, "pode corrigir e publicar"; sem mudança de contrato)
+
+**"Ver no mapa" espera a moto carregar.** Se o mapa ficava pronto antes da lista da frota, `/fleet?vehicle=` abria a ficha, mas o mapa ficava em São Paulo e sem o destaque da moto. Agora centraliza quando a moto selecionada aparece na lista, uma vez por seleção: posições novas e recargas não puxam o mapa de quem o arrastou.
