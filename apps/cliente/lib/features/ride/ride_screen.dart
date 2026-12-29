@@ -26,6 +26,7 @@ import '../home/depot_providers.dart' show swapStationsProvider;
 import '../station_swap/swap_logic.dart';
 import '../station_swap/swap_widgets.dart';
 import 'battery_sheet.dart';
+import 'ride_more_sheet.dart';
 import 'ride_data.dart';
 import 'vehicle_motion.dart';
 
@@ -774,6 +775,23 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
     if (mounted) _resync();
   }
 
+  /// Acoes raras da corrida, fora do caminho de Travar e Devolver. A folha fecha antes de abrir a acao.
+  Future<void> _openMore(String rentalId) async {
+    final action = await RideMoreSheet.show(context);
+    if (!mounted) return;
+    switch (action) {
+      case RideMoreAction.swapBattery:
+        final scan = await BatterySwapSheet.show(context, rentalId);
+        if (scan == true && mounted) _openSwapFlow();
+      case RideMoreAction.reportProblem:
+        await _report();
+      case RideMoreAction.shareTrip:
+        await _shareLocation();
+      case null:
+        break;
+    }
+  }
+
   /// Um dialogo so: escolhe o problema (chips) e reporta. Sem troca de moto no
   /// meio da corrida (retirada em galpao, docs/decisoes.md 2026-10-22): o
   /// suporte orienta a volta ao galpao.
@@ -1037,7 +1055,7 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .62),
             child: SafeArea(
               top: false,
-              // Pausar/Devolver ficam fixos no rodape da folha; so o resto rola (200%).
+              // Travar/Devolver ficam fixos no rodape da folha; so o resto rola (200%).
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Flexible(
                   child: SingleChildScrollView(
@@ -1083,21 +1101,17 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
                           ]),
                   ),
                   const SizedBox(height: 12),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    VoltiChip(icon: LucideIcons.batteryCharging, label: l.swapBattery, onTap: () async {
-                      final scan = await BatterySwapSheet.show(context, r.id);
-                      if (scan == true && mounted) _openSwapFlow();
-                    }),
-                    VoltiChip(icon: LucideIcons.circleAlert, label: l.reportProblem, onTap: _report),
-                    VoltiChip(icon: LucideIcons.share2, label: l.shareTrip, onTap: _shareLocation),
-                  ]),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: VoltiChip(key: const Key('ride-more'), icon: LucideIcons.ellipsis, label: l.moreOptions, onTap: () => _openMore(r.id)),
+                  ),
                 ]),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(VoltiSpacing.screenGutter, 12, VoltiSpacing.screenGutter, 16),
                   // Proporcao do design (1 : 1,3); se o rotulo nao cabe inteiro, ajusta ou empilha.
-                  // Encerrando: sem Pausar (a API recusa); so reabrir a espera da trava.
+                  // Encerrando: sem Travar (a API recusa); so reabrir a espera da trava.
                   child: ending
                       ? VoltiButton(
                           key: const Key('ride-open-ending'),
@@ -1112,7 +1126,7 @@ class _RideScreenState extends ConsumerState<RideScreen> with WidgetsBindingObse
                           first: VoltiButton(
                             key: const Key('ride-pause'),
                             label: paused ? l.unpauseRide : l.pause,
-                            icon: paused ? LucideIcons.circlePlay : LucideIcons.pause,
+                            icon: paused ? LucideIcons.lockOpen : LucideIcons.lock,
                             variant: VoltiButtonVariant.secondary,
                             size: VoltiButtonSize.lg,
                             fullWidth: true,
@@ -1183,7 +1197,7 @@ class _StateBadge extends StatelessWidget {
         decoration: BoxDecoration(color: bg, borderRadius: VoltiRadii.rPill),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           switch (mode) {
-            _BadgeMode.paused => Icon(LucideIcons.pause, size: 14, color: fg),
+            _BadgeMode.paused => Icon(LucideIcons.lock, size: 14, color: fg),
             _BadgeMode.pending => Icon(LucideIcons.hourglass, size: 14, color: fg),
             _BadgeMode.live => const _LiveDot(),
           },

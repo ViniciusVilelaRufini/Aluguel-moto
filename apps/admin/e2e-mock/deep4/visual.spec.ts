@@ -84,7 +84,7 @@ test.describe('camadas: toast sobre ficha sobre mapa', () => {
       await page.waitForTimeout(500);
       await dlg.locator('textarea').fill('Teste de camadas');
       await s4(page, 'layers-dialog-' + vp.label);
-      await dlg.getByRole('button', { name: 'Confirmar e enviar' }).click();
+      await dlg.getByRole('button', { name: 'Bloquear agora' }).click();
       await expect.poll(() => mock.calls.filter((x) => /commands/.test(x.path) && x.method === 'POST').length).toBe(1);
       mock.emit('command.updated', { commandId: 'cmd-1', vehicleId: 'veh-002', type: 'lock', status: 'confirmed' });
       await page.locator('[aria-live="polite"] > div').first().waitFor({ timeout: 8000 });

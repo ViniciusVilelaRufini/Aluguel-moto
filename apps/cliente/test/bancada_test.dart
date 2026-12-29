@@ -170,26 +170,26 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('pausa: estado neutro "Pausando…" e depois "Corrida pausada"', (t) async {
+    testWidgets('pausa: estado neutro "Travando…" e depois "Moto travada"', (t) async {
       await pumpRide(t, _BenchRide(vehicle: _benchBike()));
-      await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
+      await t.tap(find.widgetWithText(VoltiButton, 'Travar moto'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
-      expect(find.textContaining('Pausando… mantenha a moto parada'), findsOneWidget);
+      expect(find.textContaining('Travando… mantenha a moto parada'), findsOneWidget);
       expect(find.textContaining('Moto travada'), findsNothing);
       await t.pump(const Duration(seconds: 31));
       await t.pump(const Duration(milliseconds: 400));
-      expect(find.textContaining('Pausando'), findsNothing);
-      expect(find.textContaining('Corrida pausada'), findsOneWidget);
+      expect(find.textContaining('Travando'), findsNothing);
+      expect(find.textContaining('Moto travada'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
 
     testWidgets('pausa com gpsSleep: faixa diz que a ignicao esta desligada; sem gpsSleep, nao ha faixa', (t) async {
       await pumpRide(t, _BenchRide(vehicle: _benchBike().rebuild((v) => v..gpsSleep = true)));
-      await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
+      await t.tap(find.widgetWithText(VoltiButton, 'Travar moto'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
-      expect(find.textContaining('Pausando… mantenha a moto parada'), findsOneWidget);
+      expect(find.textContaining('Travando… mantenha a moto parada'), findsOneWidget);
       expect(find.byKey(const Key('pause-gps-sleep')), findsOneWidget);
       expect(find.textContaining('O GPS da moto está desligado porque a ignição está desligada'), findsOneWidget);
       await t.pump(const Duration(seconds: 31));
@@ -198,7 +198,7 @@ void main() {
       await t.pumpWidget(const SizedBox());
 
       await pumpRide(t, _BenchRide(vehicle: _benchBike().rebuild((v) => v..gpsSleep = false)));
-      await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
+      await t.tap(find.widgetWithText(VoltiButton, 'Travar moto'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
       expect(find.textContaining('O GPS da moto está desligado'), findsNothing);
@@ -207,9 +207,9 @@ void main() {
 
     testWidgets('pausa desfeita com gpsSleep: aviso da ignicao em vez da mensagem do servidor', (t) async {
       final b = _BenchRide(vehicle: _benchBike().rebuild((v) => v..gpsSleep = true))
-        ..events = [_sysEvent('A moto não parou; pare e peça a pausa de novo.')];
+        ..events = [_sysEvent('A moto não parou; pare e peça para travar de novo.')];
       await pumpRide(t, b);
-      await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
+      await t.tap(find.widgetWithText(VoltiButton, 'Travar moto'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
       rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused'));
@@ -218,14 +218,14 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(find.textContaining('GPS dela está desligado com a ignição desligada'), findsOneWidget);
-      expect(find.text('A moto não parou; pare e peça a pausa de novo.'), findsNothing);
+      expect(find.text('A moto não parou; pare e peça para travar de novo.'), findsNothing);
       await t.pumpWidget(const SizedBox());
     });
 
     testWidgets('botao Pausar mostra o carregando enquanto a API responde', (t) async {
       final b = _BenchRide(vehicle: _benchBike())..pauseGate = Completer<void>();
       await pumpRide(t, b);
-      await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
+      await t.tap(find.widgetWithText(VoltiButton, 'Travar moto'));
       await t.pump();
       final btn = t.widget<VoltiButton>(find.byKey(const Key('ride-pause')));
       expect(btn.loading, isTrue);
@@ -238,9 +238,9 @@ void main() {
 
     testWidgets('pausa que volta a ativa sozinha (did_not_stop) mostra a mensagem do sistema', (t) async {
       final b = _BenchRide(vehicle: _benchBike());
-      b.events = [_sysEvent('A moto não parou; pare e peça a pausa de novo.')];
+      b.events = [_sysEvent('A moto não parou; pare e peça para travar de novo.')];
       await pumpRide(t, b);
-      await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
+      await t.tap(find.widgetWithText(VoltiButton, 'Travar moto'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
       rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused'));
@@ -250,8 +250,8 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(b.eventCalls, 1);
-      expect(find.text('A moto não parou; pare e peça a pausa de novo.'), findsOneWidget);
-      expect(find.textContaining('Pausando'), findsNothing);
+      expect(find.text('A moto não parou; pare e peça para travar de novo.'), findsOneWidget);
+      expect(find.textContaining('Travando'), findsNothing);
       expect(find.textContaining('Em corrida'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
@@ -274,7 +274,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 600));
       expect(find.textContaining('Encerrando… aguardando a trava'), findsOneWidget);
       expect(find.textContaining('Ao vivo'), findsNothing);
-      expect(find.widgetWithText(VoltiButton, 'Pausar'), findsNothing);
+      expect(find.widgetWithText(VoltiButton, 'Travar moto'), findsNothing);
       expect(find.byKey(const Key('ride-open-ending')), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
@@ -320,12 +320,12 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('pausada: selo neutro "Pausada", sem tarifa nem "sem custo" (app sem valores)', (t) async {
+    testWidgets('pausada: selo neutro "Travada", sem tarifa nem "sem custo" (app sem valores)', (t) async {
       await pumpRide(t, _BenchRide(vehicle: _benchBike(), pausePrice: 0, status: RentalStatus.paused));
       await t.pump(const Duration(milliseconds: 300));
       expect(find.textContaining('R\$'), findsNothing);
       expect(find.textContaining('sem custo'), findsNothing);
-      expect(find.text('Pausada'), findsOneWidget);
+      expect(find.text('Travada'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
   });
@@ -500,14 +500,14 @@ void main() {
     testWidgets('pausa devolvida ja ativa (did_not_stop na corrida) mostra "pausa desfeita"', (t) async {
       final b = _BenchRide(vehicle: _benchBike())
         ..pauseResult = RentalStatus.active
-        ..events = [_sysEvent('A moto não parou; pare e peça a pausa de novo.')];
+        ..events = [_sysEvent('A moto não parou; pare e peça para travar de novo.')];
       await pumpRide(t, b);
-      await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
+      await t.tap(find.widgetWithText(VoltiButton, 'Travar moto'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       expect(b.eventCalls, 1);
-      expect(find.text('A moto não parou; pare e peça a pausa de novo.'), findsOneWidget);
-      expect(find.textContaining('Pausando'), findsNothing);
+      expect(find.text('A moto não parou; pare e peça para travar de novo.'), findsOneWidget);
+      expect(find.textContaining('Travando'), findsNothing);
       // _userTarget limpo: uma pausa tardia depois e surpresa (avisa de novo).
       b.events = [_sysEvent('A moto foi travada; retome pelo app para seguir.', type: RentalEventType.paused, minute: 6)];
       rt.emit(const RentalUpdated(rentalId: 'r1', status: 'paused'));
@@ -517,23 +517,23 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('moto que confirma rapido: "Pausando…" some com a primeira posicao parada (< 3 km/h)', (t) async {
+    testWidgets('moto que confirma rapido: "Travando…" some com a primeira posicao parada (< 3 km/h)', (t) async {
       await pumpRide(t, _BenchRide(vehicle: sampleVehicle()));
-      await t.tap(find.widgetWithText(VoltiButton, 'Pausar'));
+      await t.tap(find.widgetWithText(VoltiButton, 'Travar moto'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
-      expect(find.textContaining('Pausando… mantenha a moto parada'), findsOneWidget);
+      expect(find.textContaining('Travando… mantenha a moto parada'), findsOneWidget);
       // Ainda andando: continua pendente.
       rt.emit(const VehiclePositionEvent(lat: -23.56, lng: -46.65, speedKmh: 8, batteryPct: 70, speedLimitKmh: 32));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
-      expect(find.textContaining('Pausando… mantenha a moto parada'), findsOneWidget);
+      expect(find.textContaining('Travando… mantenha a moto parada'), findsOneWidget);
       rt.emit(const VehiclePositionEvent(lat: -23.56, lng: -46.65, speedKmh: 0, batteryPct: 70, speedLimitKmh: 32));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
       await t.pump(const Duration(milliseconds: 400)); // fim do cross-fade do selo
-      expect(find.textContaining('Pausando'), findsNothing);
-      expect(find.textContaining('Corrida pausada'), findsOneWidget);
+      expect(find.textContaining('Travando'), findsNothing);
+      expect(find.textContaining('Moto travada'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
 

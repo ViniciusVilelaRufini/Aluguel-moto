@@ -90,7 +90,7 @@ const ROUTES: { path: string; title: RegExp | string; interact: Interact }[] = [
         if (await next.isEnabled()) { await next.click(); await expect(page.getByTestId('page-prev')).toBeEnabled(); await page.getByTestId('page-prev').click(); }
       });
       await c.step('alertas: atribuir abre dialogo e confirma', async () => {
-        await page.getByRole('button', { name: /Atribuir/ }).first().click();
+        await page.getByRole('button', { name: 'Passar para outra pessoa' }).first().click();
         await expect(page.getByTestId('assign-dialog')).toBeVisible();
         await shot(page, `alerts-assign-${page.viewportSize()!.width}`);
         await page.keyboard.press('Escape');

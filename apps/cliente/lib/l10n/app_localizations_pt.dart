@@ -353,10 +353,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get openClaim => 'Abrir sinistro';
 
   @override
-  String get pause => 'Pausar';
+  String get pause => 'Travar moto';
 
   @override
-  String get pausedBadge => 'Pausada';
+  String get moreOptions => 'Mais opções';
+
+  @override
+  String get pausedBadge => 'Travada';
 
   @override
   String get planTitle => 'Escolha seu plano';
@@ -421,7 +424,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get rideLive => 'Em corrida';
 
   @override
-  String get ridePaused => 'Corrida pausada';
+  String get ridePaused => 'Moto travada';
 
   @override
   String get rideTitle => 'Corrida';
@@ -2166,10 +2169,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get swapDoneTitleNoPct => 'Bateria trocada';
 
   @override
-  String get ridePausing => 'Pausando… mantenha a moto parada';
+  String get ridePausing => 'Travando… mantenha a moto parada';
 
   @override
-  String get pausingBadge => 'Pausando…';
+  String get pausingBadge => 'Travando…';
 
   @override
   String get rideEnding => 'Encerrando… aguardando a trava';
@@ -2181,11 +2184,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get rideOpenEnding => 'Ver encerramento';
 
   @override
-  String get pauseRevertedTitle => 'A pausa não foi concluída';
+  String get pauseRevertedTitle => 'A moto não travou';
 
   @override
   String get pauseRevertedText =>
-      'A moto não travou e a corrida continua. Pare e peça a pausa de novo.';
+      'A corrida continua. Pare a moto e toque em Travar moto de novo.';
 
   @override
   String get endRevertedTitle => 'O encerramento não foi concluído';
@@ -2195,10 +2198,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'A moto não travou e a corrida continua. Pare e peça o encerramento de novo.';
 
   @override
-  String get lateLockTitle => 'Corrida pausada';
+  String get lateLockTitle => 'Moto travada';
 
   @override
-  String get lateLockText => 'A moto foi travada. Retome pelo app para seguir.';
+  String get lateLockText => 'Para seguir, toque em Destravar.';
 
   @override
   String get gpsStaleTitle => 'Sem sinal de GPS da moto';
@@ -2265,7 +2268,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pauseRevertedGpsSleep =>
-      'A moto não travou porque o GPS dela está desligado com a ignição desligada. Ligue a ignição, deixe a moto parada e peça a pausa de novo.';
+      'A moto não travou porque o GPS dela está desligado com a ignição desligada. Ligue a ignição, deixe a moto parada e toque em Travar moto de novo.';
 
   @override
   String get retryEnd => 'Tentar encerrar de novo';

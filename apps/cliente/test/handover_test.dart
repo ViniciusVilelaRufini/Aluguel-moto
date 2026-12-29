@@ -232,6 +232,15 @@ Future<void> tapKey(WidgetTester t, String key) async {
   await settle(t);
 }
 
+/// Corrida: as acoes raras ficam na folha "Mais opcoes".
+Future<void> openMore(WidgetTester t) async {
+  final more = find.byKey(const Key('ride-more'));
+  await t.ensureVisible(more);
+  await t.pump();
+  await t.tap(more);
+  await settle(t);
+}
+
 void main() {
   setUp(opened.clear);
 
@@ -501,6 +510,7 @@ void main() {
         ..rentalNow = sampleRental()
         ..stationsError = problem(500, 'internal');
       await pumpApp(t, b, RtHub(), initial: '/ride');
+      await openMore(t);
       await t.tap(find.text('Trocar bateria'));
       await settle(t);
       expect(find.byKey(const Key('swap-depot')), findsOneWidget);
@@ -524,6 +534,7 @@ void main() {
         ..rentalNow = sampleRental()
         ..stations = [station('st1', 'Faria Lima'), station('st2', 'Paulista', lat: -23.56, lng: -46.65)];
       await pumpApp(t, b, RtHub(), initial: '/ride');
+      await openMore(t);
       await t.tap(find.text('Trocar bateria'));
       await settle(t);
       expect(opened, isEmpty);
@@ -548,6 +559,7 @@ void main() {
         ..rentalNow = sampleRental()
         ..stations = [station('st1', 'Faria Lima'), station('st-dep', 'Estação do galpão', available: 9)];
       await pumpApp(t, b, RtHub(), initial: '/ride');
+      await openMore(t);
       await t.tap(find.text('Trocar bateria'));
       await settle(t);
       expect(find.byKey(const Key('swap-station-st-dep')), findsNothing);
@@ -566,6 +578,7 @@ void main() {
         ..rentalNow = sampleRental()
         ..stations = [station('st1', 'Faria Lima'), station('st2', 'Paulista')];
       await pumpApp(t, b, RtHub(), initial: '/ride');
+      await openMore(t);
       final chip = find.text('Trocar bateria');
       await t.ensureVisible(chip);
       await t.pump();
@@ -703,6 +716,7 @@ void main() {
         ..stations = [station('st1', 'Faria Lima')];
       final hub = RtHub();
       final router = await pumpApp(t, b, hub, initial: '/ride');
+      await openMore(t);
       await t.tap(find.text('Trocar bateria'));
       await settle(t);
       expect(find.byKey(const Key('swap-depot')), findsOneWidget);
@@ -717,6 +731,7 @@ void main() {
       final b = HandoverBackend()..rentalNow = sampleRental();
       final hub = RtHub();
       final router = await pumpApp(t, b, hub, initial: '/ride');
+      await openMore(t);
       await t.tap(find.text('Reportar problema'));
       await settle(t);
       expect(find.byType(Dialog), findsOneWidget);
@@ -732,6 +747,7 @@ void main() {
       b.handovers['h-ret'] = handoverFixture(id: 'h-ret', type: HandoverType.returnDepot, rentalId: 'r1', reservationId: null, status: HandoverStatus.accepted);
       final hub = RtHub();
       final router = await pumpApp(t, b, hub, initial: '/ride');
+      await openMore(t);
       await t.tap(find.text('Trocar bateria'));
       await settle(t);
       hub.emit(const HandoverUpdated(handoverId: 'h-ret', status: 'accepted'));

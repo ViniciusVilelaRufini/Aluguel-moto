@@ -96,7 +96,7 @@ final rentalPlanProvider = FutureProvider.autoDispose.family<PricingPlan?, PlanC
 });
 
 /// Mensagem pt-BR do ultimo evento do sistema na linha do tempo do aluguel
-/// (ex.: "A moto não parou; pare e peça a pausa de novo."), ou `null`.
+/// (ex.: "A moto não parou; pare e peça para travar de novo."), ou `null`.
 String? lastSystemMessage(Iterable<RentalEvent> events) {
   RentalEvent? last;
   for (final e in events) {

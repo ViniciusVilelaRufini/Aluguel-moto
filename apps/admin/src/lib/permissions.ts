@@ -2,37 +2,42 @@ import type { StaffGroup } from './types';
 
 export type MenuKey = 'fleet' | 'vehicles' | 'alerts' | 'zones' | 'customers' | 'tasks' | 'finance' | 'settings' | 'depots' | 'stations' | 'pickups' | 'handovers' | 'team';
 
+export const MENU_SECTIONS = ['Dia a dia', 'Cadastros', 'Administração'] as const;
+export type MenuSection = (typeof MENU_SECTIONS)[number];
+
 export interface MenuItem {
   key: MenuKey;
   label: string;
   href: string;
   icon: string;
+  /** Grupo do menu lateral. */
+  section: MenuSection;
   groups: StaffGroup[];
   /** Grupos para os quais esta seção pode ser a tela inicial (padrão: todos de `groups`). */
   homeGroups?: StaffGroup[];
 }
 
-/** Seções do painel, na ordem do design (ui_kits/admin-v2/AdminApp.jsx). `admin` entra em todas. */
+/**
+ * Seções do painel em três grupos (spec 2026-12-29). `admin` entra em todas. A primeira seção permitida de cada perfil é a tela
+ * inicial, salvo `homeGroups` (o financeiro vê alertas de pagamento e galpões, mas começa no Financeiro).
+ */
 export const MENU: MenuItem[] = [
-  { key: 'fleet', label: 'Frota ao vivo', href: '/fleet', icon: 'Map', groups: ['admin', 'operacao', 'suporte'] },
-  // Cadastro de motos (Task 31, docs/decisoes.md 2026-10-25): POST/PATCH /vehicles e transferência são admin/operacao.
-  { key: 'vehicles', label: 'Motos', href: '/motos', icon: 'Bike', groups: ['admin', 'operacao'] },
-  // Task 14: financeiro vê os alertas de pagamento (`payment_needs_review`), mas continua começando no Financeiro.
-  { key: 'alerts', label: 'Alertas', href: '/alerts', icon: 'Siren', groups: ['admin', 'operacao', 'suporte', 'financeiro'], homeGroups: ['admin', 'operacao', 'suporte'] },
-  { key: 'zones', label: 'Cercas e regras', href: '/zones', icon: 'Hexagon', groups: ['admin', 'operacao'] },
-  { key: 'customers', label: 'Clientes', href: '/customers', icon: 'Users', groups: ['admin', 'suporte'] },
-  { key: 'tasks', label: 'Operação', href: '/tasks', icon: 'ClipboardList', groups: ['admin', 'operacao'] },
-  // Suporte entra só para a lista de Pagamentos (GET /payments permite admin, financeiro, suporte); as outras abas seguem fechadas (ver finance-tabs).
-  { key: 'finance', label: 'Financeiro', href: '/finance', icon: 'ChartColumn', groups: ['admin', 'financeiro', 'suporte'], homeGroups: ['admin', 'financeiro'] },
-  { key: 'settings', label: 'Preços e planos', href: '/settings', icon: 'SlidersHorizontal', groups: ['admin', 'financeiro'] },
-  // Retirada em galpão (spec 2026-10-22 §6). `campo` não usa o painel; financeiro só lê o cadastro (GET /depots).
-  // Depois de Financeiro/Preços: a primeira seção de cada grupo é a tela inicial (financeiro continua em /finance).
-  { key: 'depots', label: 'Galpões', href: '/galpoes', icon: 'Warehouse', groups: ['admin', 'operacao', 'financeiro'] },
-  // Cadastro de estações de troca (Task 12 das lacunas): GET /swap-stations/registry é admin/operacao.
-  { key: 'stations', label: 'Estações', href: '/estacoes', icon: 'BatteryCharging', groups: ['admin', 'operacao'] },
-  { key: 'pickups', label: 'Retiradas', href: '/retiradas', icon: 'CalendarClock', groups: ['admin', 'operacao'] },
-  { key: 'handovers', label: 'Entregas', href: '/entregas', icon: 'PackageCheck', groups: ['admin', 'operacao', 'suporte'] },
-  { key: 'team', label: 'Equipe e acessos', href: '/team', icon: 'KeyRound', groups: ['admin'] },
+  { key: 'fleet', section: 'Dia a dia', label: 'Frota ao vivo', href: '/fleet', icon: 'Map', groups: ['admin', 'operacao', 'suporte'] },
+  { key: 'alerts', section: 'Dia a dia', label: 'Alertas', href: '/alerts', icon: 'Siren', groups: ['admin', 'operacao', 'suporte', 'financeiro'], homeGroups: ['admin', 'operacao', 'suporte'] },
+  { key: 'pickups', section: 'Dia a dia', label: 'Retiradas', href: '/retiradas', icon: 'CalendarClock', groups: ['admin', 'operacao'] },
+  { key: 'handovers', section: 'Dia a dia', label: 'Entregas', href: '/entregas', icon: 'PackageCheck', groups: ['admin', 'operacao', 'suporte'] },
+  { key: 'customers', section: 'Dia a dia', label: 'Clientes', href: '/customers', icon: 'Users', groups: ['admin', 'suporte'] },
+  { key: 'tasks', section: 'Dia a dia', label: 'Operação', href: '/tasks', icon: 'ClipboardList', groups: ['admin', 'operacao'] },
+  // POST/PATCH /vehicles e transferência são admin/operacao (docs/decisoes.md 2026-10-25).
+  { key: 'vehicles', section: 'Cadastros', label: 'Motos', href: '/motos', icon: 'Bike', groups: ['admin', 'operacao'] },
+  // `campo` não usa o painel; financeiro só lê o cadastro (GET /depots).
+  { key: 'depots', section: 'Cadastros', label: 'Galpões', href: '/galpoes', icon: 'Warehouse', groups: ['admin', 'operacao', 'financeiro'], homeGroups: ['admin', 'operacao'] },
+  { key: 'stations', section: 'Cadastros', label: 'Estações', href: '/estacoes', icon: 'BatteryCharging', groups: ['admin', 'operacao'] },
+  { key: 'zones', section: 'Cadastros', label: 'Cercas e regras', href: '/zones', icon: 'Hexagon', groups: ['admin', 'operacao'] },
+  // Suporte entra só para a lista de Pagamentos (GET /payments); as outras abas seguem fechadas (ver finance-tabs).
+  { key: 'finance', section: 'Administração', label: 'Financeiro', href: '/finance', icon: 'ChartColumn', groups: ['admin', 'financeiro', 'suporte'], homeGroups: ['admin', 'financeiro'] },
+  { key: 'settings', section: 'Administração', label: 'Preços e planos', href: '/settings', icon: 'SlidersHorizontal', groups: ['admin', 'financeiro'] },
+  { key: 'team', section: 'Administração', label: 'Equipe e acessos', href: '/team', icon: 'KeyRound', groups: ['admin'] },
 ];
 
 export function menuFor(groups: StaffGroup[]): MenuItem[] {

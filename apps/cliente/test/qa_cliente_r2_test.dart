@@ -96,7 +96,7 @@ void main() {
         await t.pump(const Duration(milliseconds: 50));
         expect(b.reads, greaterThan(reads));
         expect(find.byKey(const Key('ride-clock')), findsNothing);
-        expect(t.widget<Text>(find.byKey(const Key('ride-caption'))).data, startsWith('Corrida pausada'));
+        expect(t.widget<Text>(find.byKey(const Key('ride-caption'))).data, startsWith('Moto travada'));
         await t.pumpWidget(const SizedBox());
       });
     });

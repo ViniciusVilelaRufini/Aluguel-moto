@@ -16,9 +16,10 @@ test.describe('paridade com o design (Lote A)', () => {
     await page.goto(`/fleet?vehicle=${v.id}`);
     const sheet = page.getByTestId('vehicle-sheet');
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByText('GPS / 4G')).toBeVisible();
+    await expect(sheet.getByText('Conexão')).toBeVisible();
     await expect(sheet.getByText(/Sinal \d\/5/)).toHaveCount(0);
     await expect(sheet.getByText('4G forte', { exact: true })).toBeVisible();
+    await page.getByTestId('more-actions').locator('summary').click();
     await expect(page.getByTestId('cmd-speed')).toHaveText('Limitar vel.');
   });
 
@@ -28,6 +29,7 @@ test.describe('paridade com o design (Lote A)', () => {
     await sendCommand(request, bike.id, 'horn', reason);
     await login(page, 'admin');
     await page.goto(`/fleet?vehicle=${bike.id}`);
+    await page.getByTestId('technical-details').locator('summary').click();
     const log = page.getByTestId('audit-log');
     await expect(log).toContainText('Log de auditoria');
     await expect(log).toContainText('Buzina');
@@ -89,7 +91,7 @@ test.describe('paridade com o design (Lote A)', () => {
     await page.goto('/alerts');
     const rowOf = () => page.getByTestId('alerts-table').locator('tr').filter({ hasText: alert.code }).first();
     await expect(rowOf()).toBeVisible();
-    await rowOf().getByRole('button', { name: 'Atribuir', exact: true }).click();
+    await rowOf().getByRole('button', { name: 'Passar para outra pessoa' }).click();
 
     const select = page.getByTestId('assign-select');
     await expect(page.getByTestId('assign-dialog')).toBeVisible();
@@ -102,10 +104,10 @@ test.describe('paridade com o design (Lote A)', () => {
     await page.getByTestId('assign-confirm').click();
     await expect(page.getByText(`Alerta atribuído a ${other}`)).toBeVisible();
 
-    // sai de "Abertos"; em "Atribuídos" a linha mostra o responsável e o botão Reatribuir
+    // sai de "Abertos"; em "Atribuídos" a linha mostra o responsável e "Eu resolvo" volta a aparecer
     await page.getByText('Atribuídos', { exact: true }).click();
     await expect(rowOf()).toContainText(other!);
-    await expect(rowOf().getByRole('button', { name: 'Reatribuir' })).toBeVisible();
+    await expect(rowOf().getByRole('button', { name: 'Eu resolvo' })).toBeVisible();
   });
 
   test('cercas: menu Camadas por tipo e taxa de devolução na regra', async ({ page }) => {

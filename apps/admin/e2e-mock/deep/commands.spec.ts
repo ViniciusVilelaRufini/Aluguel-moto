@@ -53,7 +53,7 @@ test.describe('frota: comandos remotos', () => {
     await expect(travada(page), 'ficha segue dizendo Não depois do comando confirmado').toHaveText('Sim');
   });
 
-  test('duplo clique em "Confirmar e enviar" envia um unico comando', async ({ page }) => {
+  test('duplo clique em "Desbloquear agora" envia um unico comando', async ({ page }) => {
     const mock = await loginMocked(page, { latencyMs: 400 });
     await openVehicle(page, 'VLT-001');
     await page.getByTestId('cmd-unlock').click();
@@ -66,6 +66,7 @@ test.describe('frota: comandos remotos', () => {
   test('speed_limit: acima de 32, decimal e negativo sao recusados; 20 envia speedLimitKmh=20', async ({ page }) => {
     const mock = await loginMocked(page);
     await openVehicle(page, 'VLT-001');
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-speed').click();
     await page.getByTestId('reason-input').fill('Limite de teste');
     await page.getByTestId('speed-limit-input').fill('33');
@@ -88,6 +89,7 @@ test.describe('frota: comandos remotos', () => {
   test('[BUG P2-02] limite de velocidade invalido anuncia UM unico alerta (role=alert duplicado)', async ({ page }) => {
     await loginMocked(page);
     await openVehicle(page, 'VLT-001');
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-speed').click();
     await page.getByTestId('reason-input').fill('Limite de teste');
     await page.getByTestId('speed-limit-input').fill('33');
@@ -100,6 +102,7 @@ test.describe('frota: comandos remotos', () => {
   test('comando com erro 500 do servidor mostra mensagem e mantem o dialogo aberto', async ({ page }) => {
     await loginMocked(page, { failPaths: ['/vehicles/veh-001/commands'] });
     await openVehicle(page, 'VLT-001');
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-horn').click();
     await page.getByTestId('reason-input').fill('Falha simulada');
     await page.getByTestId('confirm-action').click();
@@ -117,6 +120,7 @@ test.describe('frota: comandos remotos', () => {
   test('stolen_mode envia on=false quando escolhido Desligar', async ({ page }) => {
     const mock = await loginMocked(page);
     await openVehicle(page, 'VLT-001');
+    await page.getByTestId('more-actions').locator('summary').click();
     await page.getByTestId('cmd-stolen').click();
     await page.getByTestId('command-dialog').locator('select').selectOption('off');
     await page.getByTestId('reason-input').fill('Recuperada');

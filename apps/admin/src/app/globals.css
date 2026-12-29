@@ -89,6 +89,8 @@ a:hover{color:var(--brand-press)}
   .shell-nav button > span:nth-of-type(1) { display: none; }
   .shell-nav button { justify-content: center; padding: 0 !important; position: relative; }
   .shell-nav .nav-badge { position: absolute; top: 2px; right: 2px; min-width: 16px !important; height: 16px !important; line-height: 16px !important; padding: 0 4px !important; font-size: 10px !important; }
+  .shell-nav .nav-section { height: 1px; margin: 8px 6px; padding: 0; font-size: 0; background: rgba(255,255,255,.14); }
+  .shell-nav .nav-section:first-child { display: none; }
   .shell-nav .nav-footer-text, .shell-nav .nav-footer-name { display: none; }
   .shell-nav .nav-footer { flex-direction: column; gap: 6px !important; padding: 8px 0 !important; }
 }
@@ -228,6 +230,20 @@ a:hover{color:var(--brand-press)}
 @media (prefers-reduced-motion: reduce) { .shell-nav { transition: none !important; } }
 
 /* Menu lateral: hover e item ativo */
+.icon-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface-card); color: var(--text-primary); cursor: pointer; }
+.icon-btn:hover { background: var(--surface-sunken); }
+.icon-btn:focus-visible { outline: 2px solid var(--green-500); outline-offset: 2px; }
+.nav-section { flex-shrink: 0; padding: 14px 12px 6px; font: var(--type-overline); color: rgba(255,255,255,.55); }
+.nav-section:first-child { padding-top: 0; }
+.disclosure > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font: var(--type-label); border-top: 1px solid var(--border-subtle); }
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary svg { transition: transform var(--dur-base) var(--ease-out); }
+.disclosure[open] > summary svg { transform: rotate(90deg); }
+.disclosure > summary:focus-visible { outline: 2px solid var(--green-500); outline-offset: 2px; border-radius: 6px; }
+.reason-chip { height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--border-strong); background: var(--surface-card); color: var(--text-primary); font: var(--type-label); cursor: pointer; }
+.reason-chip:hover { background: var(--surface-sunken); }
+.reason-chip[aria-pressed='true'] { background: var(--ink-900); border-color: var(--ink-900); color: #fff; }
+.reason-chip:focus-visible { outline: 2px solid var(--green-500); outline-offset: 2px; }
 .nav-item { background: transparent; color: rgba(255,255,255,.62); transition: background var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out); }
 .nav-item:hover { background: rgba(255,255,255,.05); color: #fff; }
 .nav-item[data-on] { background: rgba(255,255,255,.08); color: #fff; }

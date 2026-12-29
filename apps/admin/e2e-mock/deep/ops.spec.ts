@@ -38,7 +38,7 @@ test.describe('alertas', () => {
   test('atribuir: padrao e voce, POST /assign com assigneeId, toast', async ({ page }) => {
     const mock = await loginMocked(page);
     await page.goto('/alerts');
-    await page.getByTestId('alerts-table').getByTestId('row').first().getByRole('button', { name: /Atribuir|Reatribuir/ }).click();
+    await page.getByTestId('alerts-table').getByTestId('row').first().getByRole('button', { name: 'Passar para outra pessoa' }).click();
     await expect(page.getByTestId('assign-dialog')).toBeVisible();
     await expect(page.getByTestId('assign-select')).toHaveValue('staff-admin');
     await page.getByTestId('assign-confirm').click();
@@ -51,7 +51,7 @@ test.describe('alertas', () => {
   test('[BUG P2-05] duplo clique em Atribuir envia uma unica atribuicao', async ({ page }) => {
     const mock = await loginMocked(page, { latencyMs: 400 });
     await page.goto('/alerts');
-    await page.getByTestId('alerts-table').getByTestId('row').first().getByRole('button', { name: /Atribuir|Reatribuir/ }).click();
+    await page.getByTestId('alerts-table').getByTestId('row').first().getByRole('button', { name: 'Passar para outra pessoa' }).click();
     await expect(page.getByTestId('assign-select')).toHaveValue('staff-admin');
     await page.getByTestId('assign-confirm').dblclick();
     await page.waitForTimeout(1500);
@@ -62,7 +62,7 @@ test.describe('alertas', () => {
     await loginMocked(page, { failPaths: ['/alerts/'] });
     await page.goto('/alerts');
     // a listagem /alerts (sem barra final) continua funcionando: failPaths usa prefixo '/alerts/'
-    await page.getByTestId('alerts-table').getByTestId('row').first().getByRole('button', { name: /Atribuir|Reatribuir/ }).click();
+    await page.getByTestId('alerts-table').getByTestId('row').first().getByRole('button', { name: 'Passar para outra pessoa' }).click();
     await expect(page.getByTestId('assign-select')).toHaveValue('staff-admin');
     await page.getByTestId('assign-confirm').click();
     await page.waitForTimeout(600);

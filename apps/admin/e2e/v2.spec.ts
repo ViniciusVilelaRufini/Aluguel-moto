@@ -50,6 +50,7 @@ test('frota: lista com endereço, busca por endereço e ficha com revisão e bat
   const sheet = page.getByTestId('vehicle-sheet');
   await expect(sheet.getByTestId('vehicle-address')).toContainText(street);
   await expect(sheet.getByTestId('vehicle-address-updated')).toContainText('atualizado há');
+  await sheet.getByTestId('technical-details').locator('summary').click();
   await expect(sheet.getByTestId('vehicle-service')).toContainText(/km/);
   await expect(sheet.getByTestId('vehicle-battery')).toContainText(`${v.battery!.serial} · ${v.battery!.cycleCount} ciclos`);
 

@@ -24,6 +24,7 @@ test.describe('moto de bancada (J16 só relé)', () => {
     await expect(sheet.getByTestId('sheet-chips-loading')).toHaveCount(0);
     await expect(sheet).toContainText('Bateria desconhecida');
     await expect(sheet).toContainText('Sem controle de velocidade');
+    await page.getByTestId('technical-details').locator('summary').click();
     await expect(sheet.getByTestId('tracker-mode')).toHaveText('Só relé');
     // GPS inválido: posição de horas atrás, velocidade "—".
     await expect(sheet.getByTestId('vehicle-position-stale')).toContainText('(sem GPS)');
@@ -41,6 +42,7 @@ test.describe('moto de bancada (J16 só relé)', () => {
     await expect(sheet.getByTestId('vehicle-speed')).toHaveText('4 km/h', { timeout: 3000 });
     await expect(sheet.getByTestId('vehicle-position-stale')).toHaveCount(0);
     // Modo roubada no só relé: o diálogo não promete bloqueio; o comando é substituído por um mais novo (sem falha vermelha).
+    await page.getByTestId('more-actions').locator('summary').click();
     await sheet.getByTestId('cmd-stolen').click();
     await expect(page.getByTestId('command-dialog')).toContainText('não bloqueia a moto');
     await page.getByTestId('reason-input').fill('Teste de bancada');

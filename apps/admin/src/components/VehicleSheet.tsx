@@ -23,6 +23,7 @@ import { Button } from '@/ds/Button';
 import { FleetStatus } from '@/ds/FleetStatus';
 import { Alert } from '@/ds/Alert';
 import { CommandTimeline } from './CommandTimeline';
+import { COMMAND_REASONS } from '@/lib/quick-actions';
 import { commandOutcome, restoredCommand } from '@/lib/command-steps';
 import { auditHref, auditTime, commandSentMessage, signalLabel, stolenModeDescription, toAuditRows } from '@/lib/fleet-copy';
 import { MAINTENANCE_STATUS, RENTAL_STATUS } from '@/lib/labels';
@@ -34,7 +35,7 @@ import { CollectArrival } from './depots/CollectArrival';
 import { canReceiveAtDepot } from '@/lib/return-handover';
 import { SubscriptionVehicleDialog } from './SubscriptionVehicleDialog';
 import { VehicleFormModal } from './VehicleFormModal';
-import { Field, FieldError, KV, Modal, PanelSkeleton, ReasonDialog, SectionTitle, SidePanel, Pill, Skeleton, TextInput, Select, DataTable, useToast } from './ui';
+import { Disclosure, Field, FieldError, KV, Modal, PanelSkeleton, ReasonDialog, SectionTitle, SidePanel, Pill, Skeleton, TextInput, Select, DataTable, useToast } from './ui';
 
 /** `stale`: restaurado do histórico, em curso há mais de 3 min sem desfecho (órfão provável) — "sem confirmação". */
 interface ActiveCommand { id: string; type: CommandType; status: CommandStatus; reason?: CommandStatusReason; stale?: true }
@@ -193,54 +194,31 @@ export function VehicleSheet({ vehicleId, onClose, onReplay, replayActive }: {
           </>
         )}
       </div>
+      {v.stolenMode && <Alert tone="danger" icon="ShieldAlert" testId="stolen-banner">Modo roubada ligado</Alert>}
       <div>
+        <KV k="Trava" v={<span data-testid="vehicle-lock-state" style={{ fontWeight: 700 }}>{v.locked === undefined ? 'Desconhecida' : v.locked ? 'Travada' : 'Destravada'}</span>} />
         <KV k="Último sinal" v={v.lastSeenAt ? timeAgo(v.lastSeenAt, now) : '—'} />
-        <KV k="GPS / 4G" v={signalLabel(v.online, v.signal)} />
-        <KV k="GPS" v={<span data-testid="vehicle-gps" data-gps-state={gps.state}>{gps.text}</span>} />
-        <KV k="Cliente" v={!v.currentRentalId ? '—' : !canSeeCustomer ? 'Restrito' : (customer.data?.name ?? (rental.isLoading || customer.isLoading ? '...' : '—'))} />
-        <KV k="Aluguel" v={v.currentRentalId ? (rentalHref(groups, v.currentRentalId) ? <Link href={rentalHref(groups, v.currentRentalId)!} style={{ color: 'var(--text-link)', fontWeight: 600 }}>Ver aluguel atual</Link> : 'Em andamento') : '—'} />
+        <KV k="Conexão" v={signalLabel(v.online, v.signal)} />
         <KV k="Endereço" v={v.address ? (
           <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end' }}>
             <span data-testid="vehicle-address">{address.text}</span>
             {address.updatedAt && <span data-testid="vehicle-address-updated" style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>atualizado {timeAgo(address.updatedAt)}</span>}
           </span>
         ) : address.text} />
-        <KV k="Posição" v={pos.note ? (
-          <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-            <span>{`${v.lat.toFixed(4)}, ${v.lng.toFixed(4)}`}</span>
-            <span data-testid="vehicle-position-stale" style={{ fontSize: 12, fontWeight: 500, fontFamily: 'var(--font-sans)', color: 'var(--warning-ink)' }}>{pos.note}</span>
-          </span>
-        ) : `${v.lat.toFixed(4)}, ${v.lng.toFixed(4)}`} mono />
-        <KV k="Modelo" v={v.categoryLabel ? `${v.model} · ${v.categoryLabel}` : v.model} />
-        <KV k="Km desde revisão" v={v.service ? (
-          <span data-testid="vehicle-service" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-            {formatKm(v.service.kmSinceService)}<Pill tone={SERVICE_STATUS[v.service.status][1]}>{SERVICE_STATUS[v.service.status][0]}</Pill>
-          </span>
-        ) : '—'} />
-        {v.service && <KV k="Horas de uso" v={`${formatHours(v.service.hoursSinceService)} desde a revisão · ${formatHours(v.usageHours ?? v.service.usageHours)} no total`} />}
-        {v.service && <KV k="Próxima revisão" v={nextServiceLabel(v.service)} />}
-        <KV k="Bateria" v={v.battery ? <span data-testid="vehicle-battery" style={{ fontFamily: 'var(--font-mono)' }}>{v.battery.serial} · {v.battery.cycleCount} ciclos</span> : (v.batterySerial ?? '—')} />
-        {v.assignedSubscriptionId && <KV k="Moto fixa" v={<span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Pill tone="info" icon="Repeat">Plano semanal/mensal</Pill>{can(groups, 'subscription.assignVehicle') && <Button size="sm" variant="ghost" testId="move-fixed" style={{ height: 26, padding: '0 6px' }} onClick={() => setMoveFixed(true)}>Trocar</Button>}</span>} />}
-        <KV k="Travada" v={v.locked === undefined ? '—' : v.locked ? 'Sim' : 'Não'} />
-        <KV k="Modo roubada" v={v.stolenMode ? 'Ligado' : 'Desligado'} />
-        <KV k="Firmware" v={v.firmwareVersion ?? '—'} mono />
-        <KV k="Rastreador" v={<span data-testid="tracker-mode">{v.trackerControlMode ? TRACKER_CONTROL_LABEL[v.trackerControlMode] : '—'}</span>} />
+        {pos.note && <div data-testid="vehicle-position-stale" style={{ padding: '8px 0', fontSize: 12, fontWeight: 500, color: 'var(--warning-ink)' }}>{pos.note}</div>}
+        <KV k="Cliente" v={!v.currentRentalId ? '—' : !canSeeCustomer ? 'Restrito' : (customer.data?.name ?? (rental.isLoading || customer.isLoading ? '...' : '—'))} />
+        <KV k="Aluguel" v={v.currentRentalId ? (rentalHref(groups, v.currentRentalId) ? <Link href={rentalHref(groups, v.currentRentalId)!} style={{ color: 'var(--text-link)', fontWeight: 600 }}>Ver aluguel atual</Link> : 'Em andamento') : '—'} />
       </div>
 
       {canCommand ? (
         <div>
-          <SectionTitle>Comandos remotos</SectionTitle>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {/* P3: com um bloqueio em curso, não manda outro. Já travada continua habilitado (a trava reportada pode não ser a
                 física: J16 com "RELAY 1 OK" sem estalo); o diálogo avisa. */}
-            <Button size="sm" variant="danger" icon="Lock" testId="cmd-lock" disabled={lockInFlight} title={lockInFlight ? 'Bloqueio em andamento' : lockedNow ? 'A moto já consta como travada' : undefined} onClick={() => setDialog('lock')}>Bloquear</Button>
-            <Button size="sm" variant="secondary" icon="LockOpen" testId="cmd-unlock" onClick={() => setDialog('unlock')}>Desbloquear</Button>
-            <Button size="sm" variant="secondary" icon="Megaphone" testId="cmd-horn" disabled={!commandSupported('horn', mode)} title={commandSupported('horn', mode) ? undefined : unsupportedHint('horn')} ariaDescribedBy={unsupportedDescribedBy('horn', mode)} style={{ color: 'var(--text-primary)', borderColor: 'var(--border-strong)' }} onClick={() => setDialog('horn')}>Buzina</Button>
-            <Button size="sm" variant="secondary" icon="Gauge" testId="cmd-speed" disabled={!commandSupported('speed_limit', mode)} title={commandSupported('speed_limit', mode) ? undefined : unsupportedHint('speed_limit')} ariaDescribedBy={unsupportedDescribedBy('speed_limit', mode)} style={{ color: 'var(--text-primary)', borderColor: 'var(--border-strong)' }} onClick={() => setDialog('speed_limit')}>Limitar vel.</Button>
+            <Button size="md" fullWidth variant="danger" icon="Lock" testId="cmd-lock" disabled={lockInFlight} title={lockInFlight ? 'Bloqueio em andamento' : lockedNow ? 'A moto já consta como travada' : undefined} onClick={() => setDialog('lock')}>Bloquear</Button>
+            <Button size="md" fullWidth variant="secondary" icon="LockOpen" testId="cmd-unlock" onClick={() => setDialog('unlock')}>Desbloquear</Button>
           </div>
-          <Button size="sm" variant="dark" icon="ShieldAlert" fullWidth style={{ marginTop: 8 }} testId="cmd-stolen" onClick={() => setDialog('stolen_mode')}>Modo roubada</Button>
           <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8 }}>Sem sinal, o comando fica pendente e é aplicado ao reconectar.</div>
-          <RelayOnlyNotice mode={mode} />
           {active && (
             <div key={active.id} className="section-in" style={{ marginTop: 12, padding: '12px 12px 10px', borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken)', display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div data-testid="command-state" data-status={active.status} data-reason={active.reason ?? ''} role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -257,18 +235,12 @@ export function VehicleSheet({ vehicleId, onClose, onReplay, replayActive }: {
         <Alert tone="info" icon="Info">Seu perfil não envia comandos para a moto.</Alert>
       )}
 
-      <TrackerSection vehicleId={vehicleId} vehicleCode={v.code} groups={groups} controlMode={v.trackerControlMode} trackerId={v.trackerId} simCard={v.simCard} />
-      <TrackerConsole vehicleId={vehicleId} groups={groups} mode={mode} simApn={v.simCard?.apn ?? null} />
-
-      {/* A moto que não trava (ex.: sem GPS em local coberto) prende o aluguel em "encerrando": a saída fica aqui, sem abrir o aluguel. */}
       {/* O cliente devolve no balcão: o atendente registra a chegada (checklist, fotos, bateria) e o aluguel encerra. */}
-      {v.currentRentalId && (canReceiveAtDepot(groups, v) || can(groups, 'rental.forceEnd')) && (
+      {(canCommand || (v.currentRentalId && canReceiveAtDepot(groups, v))) && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {canReceiveAtDepot(groups, v) && (
+          {canCommand && <Button size="sm" variant="secondary" icon="Play" testId="replay-toggle" onClick={onReplay}>{replayActive ? 'Fechar trajeto' : 'Ver trajeto'}</Button>}
+          {v.currentRentalId && canReceiveAtDepot(groups, v) && (
             <Button size="sm" variant="secondary" icon="PackageCheck" testId="vehicle-receive-depot" onClick={() => setReceiving(v.currentRentalId ?? null)}>Receber no galpão</Button>
-          )}
-          {can(groups, 'rental.forceEnd') && (
-            <Button size="sm" variant="danger" icon="Square" testId="vehicle-force-end" onClick={() => setForceEnd(v.currentRentalId ?? null)}>Encerrar aluguel à força</Button>
           )}
         </div>
       )}
@@ -276,13 +248,46 @@ export function VehicleSheet({ vehicleId, onClose, onReplay, replayActive }: {
       {/* Cliente devolveu fora do galpão: a equipe trouxe a moto e o atendente conclui o recolhimento aqui. */}
       <CollectArrival vehicle={v} />
 
-      {(can(groups, 'vehicle.command') || groups.includes('suporte')) && (
-        <div style={{ display: 'flex', gap: 8 }}>
-          {can(groups, 'vehicle.command') && <Button size="sm" variant="ghost" icon="Play" style={{ paddingLeft: 0 }} testId="replay-toggle" onClick={onReplay}>{replayActive ? 'Fechar replay' : 'Replay de trajeto'}</Button>}
-          <Button size="sm" variant="ghost" icon="History" onClick={() => setHistory(true)}>Histórico</Button>
+      <Disclosure title="Mais ações" testId="more-actions">
+        {canCommand && (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <Button size="sm" variant="secondary" icon="Megaphone" testId="cmd-horn" disabled={!commandSupported('horn', mode)} title={commandSupported('horn', mode) ? undefined : unsupportedHint('horn')} ariaDescribedBy={unsupportedDescribedBy('horn', mode)} style={{ color: 'var(--text-primary)', borderColor: 'var(--border-strong)' }} onClick={() => setDialog('horn')}>Buzina</Button>
+              <Button size="sm" variant="secondary" icon="Gauge" testId="cmd-speed" disabled={!commandSupported('speed_limit', mode)} title={commandSupported('speed_limit', mode) ? undefined : unsupportedHint('speed_limit')} ariaDescribedBy={unsupportedDescribedBy('speed_limit', mode)} style={{ color: 'var(--text-primary)', borderColor: 'var(--border-strong)' }} onClick={() => setDialog('speed_limit')}>Limitar vel.</Button>
+            </div>
+            <RelayOnlyNotice mode={mode} />
+            <Button size="sm" variant="dark" icon="ShieldAlert" fullWidth testId="cmd-stolen" onClick={() => setDialog('stolen_mode')}>Modo roubada</Button>
+          </>
+        )}
+        {/* A moto que não trava (ex.: sem GPS em local coberto) prende o aluguel em "encerrando": a saída fica aqui, sem abrir o aluguel. */}
+        {v.currentRentalId && can(groups, 'rental.forceEnd') && (
+          <Button size="sm" variant="danger" icon="Square" testId="vehicle-force-end" onClick={() => setForceEnd(v.currentRentalId ?? null)}>Encerrar aluguel à força</Button>
+        )}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {(can(groups, 'vehicle.command') || groups.includes('suporte')) && <Button size="sm" variant="secondary" icon="History" onClick={() => setHistory(true)}>Histórico</Button>}
+          {can(groups, 'vehicle.edit') && <Button size="sm" variant="secondary" icon="Pencil" testId="vehicle-edit" onClick={() => setEditing(true)}>Editar moto</Button>}
         </div>
-      )}
-      {can(groups, 'vehicle.edit') && <Button size="sm" variant="ghost" icon="Pencil" testId="vehicle-edit" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={() => setEditing(true)}>Editar moto</Button>}
+      </Disclosure>
+
+      <Disclosure title="Detalhes técnicos" testId="technical-details">
+        <div>
+        <KV k="GPS" v={<span data-testid="vehicle-gps" data-gps-state={gps.state}>{gps.text}</span>} />
+        <KV k="Posição" v={`${v.lat.toFixed(4)}, ${v.lng.toFixed(4)}`} mono />
+        <KV k="Modelo" v={v.categoryLabel ? `${v.model} · ${v.categoryLabel}` : v.model} />
+        <KV k="Km desde revisão" v={v.service ? (
+          <span data-testid="vehicle-service" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+            {formatKm(v.service.kmSinceService)}<Pill tone={SERVICE_STATUS[v.service.status][1]}>{SERVICE_STATUS[v.service.status][0]}</Pill>
+          </span>
+        ) : '—'} />
+        {v.service && <KV k="Horas de uso" v={`${formatHours(v.service.hoursSinceService)} desde a revisão · ${formatHours(v.usageHours ?? v.service.usageHours)} no total`} />}
+        {v.service && <KV k="Próxima revisão" v={nextServiceLabel(v.service)} />}
+        <KV k="Bateria" v={v.battery ? <span data-testid="vehicle-battery" style={{ fontFamily: 'var(--font-mono)' }}>{v.battery.serial} · {v.battery.cycleCount} ciclos</span> : (v.batterySerial ?? '—')} />
+        {v.assignedSubscriptionId && <KV k="Moto fixa" v={<span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Pill tone="info" icon="Repeat">Plano semanal/mensal</Pill>{can(groups, 'subscription.assignVehicle') && <Button size="sm" variant="ghost" testId="move-fixed" style={{ height: 26, padding: '0 6px' }} onClick={() => setMoveFixed(true)}>Trocar</Button>}</span>} />}
+        <KV k="Firmware" v={v.firmwareVersion ?? '—'} mono />
+        <KV k="Rastreador" v={<span data-testid="tracker-mode">{v.trackerControlMode ? TRACKER_CONTROL_LABEL[v.trackerControlMode] : '—'}</span>} />
+        </div>
+      <TrackerSection vehicleId={vehicleId} vehicleCode={v.code} groups={groups} controlMode={v.trackerControlMode} trackerId={v.trackerId} simCard={v.simCard} />
+      <TrackerConsole vehicleId={vehicleId} groups={groups} mode={mode} simApn={v.simCard?.apn ?? null} />
 
       {isAdmin && auditRows.length > 0 ? (
         <div data-testid="audit-log">
@@ -312,6 +317,8 @@ export function VehicleSheet({ vehicleId, onClose, onReplay, replayActive }: {
           ))}
         </div>
       )}
+
+      </Disclosure>
 
       {dialog && <CommandDialog type={dialog} vehicle={v} mode={mode} moving={moving} speedUnknown={pos.stale || v.speedKmh == null} onClose={() => setDialog(null)} onSend={send} />}
       {moveFixed && v.assignedSubscriptionId && <SubscriptionVehicleDialog subscriptionId={v.assignedSubscriptionId} currentCode={v.code} onClose={() => setMoveFixed(false)} />}
@@ -350,7 +357,8 @@ export function CommandDialog({ type, vehicle, mode, moving, speedUnknown, onClo
       testId="command-dialog"
       title={`${COMMAND_LABEL[type]} ${vehicle.code}`}
       description={description}
-      confirmLabel="Confirmar e enviar"
+      reasons={COMMAND_REASONS[type]}
+      confirmLabel={type === 'lock' || type === 'unlock' ? `${COMMAND_LABEL[type]} agora` : 'Confirmar e enviar'}
       danger={type === 'lock' || type === 'stolen_mode'}
       onClose={onClose}
       onConfirm={async (reason) => {

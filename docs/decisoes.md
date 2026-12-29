@@ -1477,6 +1477,18 @@ Motivo: na bancada (VLT-0059), "Pausar"/"Bloquear" terminavam "sem confirmação
 - **Decisão do dono:** com `ALLOW_CUSTOMER_STAFF_UNLOCK=true` (só no perfil `single`/dev; a API recusa subir com `VOLTI_ENV=prod`), o unlock de cliente/campo apaga a origem e o hold e destrava; `lockedByStaff` só vale para modo roubada. Produção continua com a regra original.
 - **Testes:** `base-iot-gateway.relay.spec.ts` (cliente desfaz lock da equipe; modo roubada continua recusando).
 
+## 2026-12-29 · Cliques simples no dia a dia, painel e app do cliente (branch `feat/cliques-simples`) · status: aplicada (sem mudança de contrato)
+
+Spec: `docs/superpowers/specs/2026-12-29-volti-cliques-simples-design.md` (caminho A, aprovado pelo dono).
+
+- **Painel, ficha da moto:** estado, trava, sinal, endereço e cliente no topo; Bloquear/Desbloquear logo abaixo. Ações raras em "Mais ações" e dados de rastreador em "Detalhes técnicos", fechados por padrão. Posição velha e modo roubada ficam sempre à vista.
+- **Painel, motivos prontos:** `ReasonDialog` aceita `reasons`; o motivo continua obrigatório, editável e auditado (`src/lib/quick-actions.ts`).
+- **Painel, alertas:** "Bloquear" na linha só para `vehicle.command` e só em `movement_without_rental`, `tamper`, `out_of_operation_area` e `forbidden_zone_entered`; usa o mesmo diálogo da ficha (mesmos avisos) e abre a ficha para acompanhar. "Eu resolvo" atribui a quem clicou.
+- **Painel, menu** em Dia a dia, Cadastros e Administração. A tela inicial de cada perfil não muda: `homeGroups` segura o financeiro no Financeiro. O rodapé não diz mais "2FA".
+- **App do cliente:** "Pausar" virou "Travar moto" (par de "Destravar") e a corrida pausada aparece como "Moto travada"; o estado do aluguel na API continua `paused`. Trocar bateria, reportar problema e compartilhar trajeto foram para "Mais opções". SOS não mudou.
+- **App, devolução:** nada mudou. A pergunta "Encerrar corrida?" já só aparecia quando o app não sabe se a moto está num ponto verde.
+- **API:** só o texto do evento de trava não concluída ("pare e peça para travar de novo"). A regra de travar apenas com a moto parada é a mesma.
+
 ## 2026-12-21 · Painel sem verificação em dois fatores (branch `feat/painel-sem-2fa`) · status: aplicada (sem mudança de contrato)
 
 - **Decisão do dono (confirmada após aviso do risco):** o pool interno (`volti-<env>-staff`) passa a `MfaConfiguration: OFF`; login do painel só com e-mail e senha. Aplicado no dev com `set-user-pool-mfa-config` e no CDK (`Mfa.OFF`), para o próximo deploy não religar.
