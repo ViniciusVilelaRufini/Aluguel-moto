@@ -142,7 +142,7 @@ describe('dev single: rastreador GT06 (spec GT06 §7, plano Task 13)', () => {
     expect(u).toMatch(/dc "\$\{sim\[@\]\}" "\$\{gt06\[@\]\}" build api postgres "\$\{sim_services\[@\]\}" "\$\{gt06_services\[@\]\}"/);
     expect(u).toMatch(/--profile gt06 --profile gt06-emulator rm -sf traccar traccar-bridge gt06-emulator/);
     // Emulador que ficou de um update antigo sai no init (o profile "gt06" não o sobe mais).
-    expect(file('gt06.sh')).toMatch(/init\)[\s\S]*?dc rm -sf gt06-emulator[\s\S]*?;;\n  provision\)/);
+    expect(file('gt06.sh')).toMatch(/init\)[\s\S]*?dc rm -sf gt06-emulator[\s\S]*?;;\n {2}provision\)/);
     // init com falha não derruba o deploy da API: o profile sai deste update (e os containers GT06 são removidos).
     expect(u).toMatch(/bash deploy\/single\/gt06\.sh init \|\| \{[^}]*AVISO[^}]*gt06=\(\);[^}]*\}/);
     const fallback = u.indexOf('gt06=();', init);
