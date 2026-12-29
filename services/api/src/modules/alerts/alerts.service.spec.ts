@@ -49,6 +49,16 @@ describe('AlertsService — alerta de pagamento', () => {
     expect((await svc.create({ type: 'payment_needs_review', priority: 'high', message: 'x', paymentId: PAYMENT })).id).toBe('winner');
   });
 
+  it('resolveOpen fecha só os não resolvidos do tipo e da moto, com motivo e hora', async () => {
+    const { prisma, svc } = setup();
+    prisma.alert.updateMany.mockResolvedValue({ count: 2 });
+    await expect(svc.resolveOpen('vehicle_offline', 'v1', 'voltou')).resolves.toBe(2);
+    expect(prisma.alert.updateMany).toHaveBeenCalledWith({
+      where: { type: 'vehicle_offline', vehicleId: 'v1', status: { not: 'resolved' } },
+      data: { status: 'resolved', resolution: 'voltou', resolvedAt: expect.any(Date) },
+    });
+  });
+
   it('lista com o escopo do perfil e devolve paymentId; fora do escopo → 404', async () => {
     const { prisma, svc } = setup();
     prisma.alert.findMany.mockResolvedValue([row()] as any);

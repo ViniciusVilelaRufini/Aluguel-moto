@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cron, Timeout } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 import { ExclusiveJob } from '../../common/job-lock';
 import { APP_CONFIG, type AppConfig } from '../../config/env';
@@ -62,6 +62,12 @@ export class HousekeepingService {
     const webhooks = await this.purgeOldProcessedWebhooks().catch((err) => this.failed('processed_webhooks', err));
     const consoleCommands = await this.purgeOldTrackerConsoleCommands().catch((err) => this.failed('tracker_console', err));
     this.logger.log({ msg: 'housekeeping_purged', idempotency, webhooks, consoleCommands });
+  }
+
+  /** Servidor desligado às 04:15 (dev: 23h–7h) perderia o job para sempre: roda também logo depois de ligar (o lock evita duplicar). */
+  @Timeout('housekeeping-ttl-boot', 3 * 60_000)
+  async purgeAfterBoot(): Promise<void> {
+    await this.purgeJob();
   }
 
   /**

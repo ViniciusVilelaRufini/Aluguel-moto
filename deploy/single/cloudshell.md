@@ -313,12 +313,12 @@ aws ssm send-command --instance-ids $IID --document-name volti-dev-update --quer
 **Rode o `volti-dev-update` duas vezes** na primeira vez que a instância recebe este código: o documento executa o
 `update.sh` que já estava na instância, e o `git reset` dele só troca o arquivo para o update seguinte. O primeiro update já
 gera os segredos novos (o `render-env.sh` e o `compose.yml` são lidos do código novo); o segundo liga o profile `gt06`.
-Confira no output: `rastreador GT06 (Traccar + ponte + emulador): ligado`, `Traccar no ar ("version":"6.16...")`,
-`GT06 pronto (...)` e os containers `traccar`, `traccar-bridge` e `gt06-emulator` em execução.
+Confira no output: `rastreador GT06 (Traccar + ponte): ligado`, `Traccar no ar ("version":"6.16...")`,
+`GT06 pronto (...)` e os containers `traccar` e `traccar-bridge` em execução (o `gt06-emulator` só sobe durante o `gt06.sh e2e` e sai no fim).
 
 O update gera `TRACCAR_DB_PASSWORD`, `TRACCAR_ADMIN_PASSWORD`, `TRACCAR_BRIDGE_PASSWORD` e `BRIDGE_DB_PASSWORD` em
 `/volti/dev/secrets/` (mesmo com `GT06=off`: o `compose.yml` os exige) e, com `GT06=on`, roda `gt06.sh init` depois das
-migrações: banco `traccar` (papel `traccar`), papel `volti_bridge` (só `SELECT` em `imei`, `thingName` e `controlMode` de
+migrações: banco `traccar` (papel `traccar`), papel `volti_bridge` (só `SELECT` em `imei`, `thingName`, `controlMode` e `model` de
 `"Tracker"`), o admin do Traccar (`admin@volti.local`) e o usuário da ponte (`bridge@volti.local`, não admin; o
 `provision` liga cada dispositivo a ele). Painel/REST do Traccar só em 127.0.0.1:8082 na instância, nunca no security group:
 
@@ -417,7 +417,7 @@ aws ssm put-parameter --name /volti/dev/config/GT06_BIND --type String --value 0
 aws ssm send-command --instance-ids $IID --document-name volti-dev-update --query Command.CommandId --output text
 ```
 
-Logs: `docker compose -f deploy/single/compose.yml --env-file /opt/volti/.env --profile gt06 logs --tail 50 traccar traccar-bridge gt06-emulator`.
+Logs: `docker compose -f deploy/single/compose.yml --env-file /opt/volti/.env --profile gt06 logs --tail 50 traccar traccar-bridge`.
 
 ## Correção de dados: posição das motos no galpão
 

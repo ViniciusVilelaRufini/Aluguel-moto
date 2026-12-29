@@ -403,6 +403,14 @@ describe('LgpdService', () => {
     expect(prisma.alert.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { lat: null, lng: null } }));
   });
 
+  it('servidor desligado às 03:30 (dev): o expurgo também roda 2 min depois de ligar', async () => {
+    const { service } = setup();
+    const purge = jest.spyOn(service, 'purgeJob').mockResolvedValue(undefined);
+    await service.purgeAfterBoot();
+    expect(purge).toHaveBeenCalledTimes(1);
+    expect(Reflect.getMetadata('SCHEDULE_TIMEOUT_OPTIONS', LgpdService.prototype.purgeAfterBoot)).toEqual({ timeout: 120_000 });
+  });
+
   it('revisão: falha no expurgo da posição dos alertas não derruba o resto do job', async () => {
     const { service, prisma } = setup();
     (service as any).cfg = { ...(service as any).cfg, jobsEnabled: true };

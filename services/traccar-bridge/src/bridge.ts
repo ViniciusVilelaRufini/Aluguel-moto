@@ -27,6 +27,8 @@ export interface TraccarApi {
 export interface Registry {
   /** IMEI → thingName dos rastreadores `relay_only`. */
   things(): Promise<Map<string, string>>;
+  /** Things (da última leitura) cujo modelo não informa a bateria: a telemetria não espera por ela. */
+  batteryless?(): ReadonlySet<string>;
 }
 
 export interface BridgeOptions {
@@ -672,7 +674,8 @@ export class Bridge {
       this.batteryWaitSince.set(thing, since);
       // Tensão fora da curva já vista (DC-DC): esperar 5 min não traz bateria e deixaria a trava só relé sem posições
       // (did_not_stop depois de cada reconexão — bancada 2026-11-14).
-      if (this.batteryUnreadable.has(thing) || now - since >= BATTERY_UNKNOWN_CAP_MS) {
+      // Modelo sem leitura de bateria no cadastro (J16): vale já na primeira posição depois de um reinício da ponte.
+      if (this.batteryUnreadable.has(thing) || this.registry.batteryless?.().has(thing) || now - since >= BATTERY_UNKNOWN_CAP_MS) {
         // Teto: sem leitura de bateria (ex.: J16 em conversor DC-DC) a moto não pode ficar sem telemetria para sempre.
         // `bateria_pct: 0` só na mensagem; a memória continua sem bateria conhecida.
         const forced = applyPosition(p, { ...before, batteryPct: 0 }, this.opts.battery, now, { consolePending });

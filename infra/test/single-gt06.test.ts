@@ -42,7 +42,8 @@ describe('dev single: rastreador GT06 (spec GT06 §7, plano Task 13)', () => {
   it('três serviços no profile gt06, sem IP fixo (sem IMDS), sem NET_RAW, sem o .env inteiro e com memória limitada', () => {
     for (const s of ['traccar', 'traccar-bridge', 'gt06-emulator']) {
       const block = service(c, s);
-      expect(block).toContain('profiles: ["gt06"]');
+      // O emulador tem profile próprio: só sobe no `gt06.sh e2e` (ligado sempre, enchia o Traccar de posições falsas).
+      expect(block).toContain(s === 'gt06-emulator' ? 'profiles: ["gt06-emulator"]' : 'profiles: ["gt06"]');
       expect(block).toContain('cap_drop: [NET_RAW]');
       expect(block).toContain('restart: unless-stopped');
       expect(block).toMatch(/mem_limit: \d+m/);
@@ -139,21 +140,23 @@ describe('dev single: rastreador GT06 (spec GT06 §7, plano Task 13)', () => {
     expect(init).toBeGreaterThan(migrate);
     expect(up).toBeGreaterThan(init);
     expect(u).toMatch(/dc "\$\{sim\[@\]\}" "\$\{gt06\[@\]\}" build api postgres "\$\{sim_services\[@\]\}" "\$\{gt06_services\[@\]\}"/);
-    expect(u).toMatch(/rm -sf traccar traccar-bridge gt06-emulator/);
+    expect(u).toMatch(/--profile gt06 --profile gt06-emulator rm -sf traccar traccar-bridge gt06-emulator/);
+    // Emulador que ficou de um update antigo sai no init (o profile "gt06" não o sobe mais).
+    expect(file('gt06.sh')).toMatch(/init\)[\s\S]*?dc rm -sf gt06-emulator[\s\S]*?;;\n  provision\)/);
     // init com falha não derruba o deploy da API: o profile sai deste update (e os containers GT06 são removidos).
     expect(u).toMatch(/bash deploy\/single\/gt06\.sh init \|\| \{[^}]*AVISO[^}]*gt06=\(\);[^}]*\}/);
     const fallback = u.indexOf('gt06=();', init);
     expect(fallback).toBeGreaterThan(init);
     expect(fallback).toBeLessThan(up);
-    expect(u.indexOf('if [ ${#gt06[@]} -eq 0 ]; then dc --profile gt06 rm -sf')).toBeGreaterThan(up);
+    expect(u.indexOf('if [ ${#gt06[@]} -eq 0 ]; then dc --profile gt06 --profile gt06-emulator rm -sf')).toBeGreaterThan(up);
   });
 
-  it('gt06.sh: senhas e token nunca na linha de comando; token do e2e só do SSM; papel da ponte só com SELECT em 3 colunas', () => {
+  it('gt06.sh: senhas e token nunca na linha de comando; token do e2e só do SSM; papel da ponte só com SELECT em 4 colunas', () => {
     const g = file('gt06.sh');
     expect(g).not.toMatch(/curl[^\n]*\s-u\s/);
     expect(g).toMatch(/curl -fsS -X "\$1" -K -/);
     expect(g).toMatch(/\$VOLTI_SECRETS_PREFIX\/E2E_STAFF_TOKEN/);
-    expect(g).toMatch(/GRANT SELECT \("imei", "thingName", "controlMode"\) ON "Tracker" TO volti_bridge;/);
+    expect(g).toMatch(/GRANT SELECT \("imei", "thingName", "controlMode", "model"\) ON "Tracker" TO volti_bridge;/);
     expect(g).not.toMatch(/GRANT (ALL|INSERT|UPDATE|DELETE)[^\n]*volti_bridge/i);
     expect(g).toMatch(/REVOKE ALL ON DATABASE traccar FROM PUBLIC/);
     expect(g).not.toMatch(/echo "\$token"|printf '%s' "\$token"/);
@@ -265,12 +268,14 @@ describe('dev single: rastreador GT06 (spec GT06 §7, plano Task 13)', () => {
       expect(r.calls).not.toMatch(/up -d --force-recreate gt06-emulator/);
     });
 
-    itBash('Tracker com o IMEI do emulador: segue; emulador e cleanup sobem com o IMEI padrão', () => {
+    itBash('Tracker com o IMEI do emulador: segue; o emulador sobe com o IMEI padrão e sai no fim', () => {
       const r = runE2e('860000000000901');
+      const lines = r.calls.trim().split('\n');
+      expect(lines.at(-1)).toMatch(/--profile gt06-emulator .*rm -sf gt06-emulator/);
       expect(r.stderr).not.toMatch(/IMEI do emulador/);
       expect(r.status).toBe(0);
       const ups = r.calls.split('\n').filter((l) => /up -d --force-recreate gt06-emulator/.test(l));
-      expect(ups).toHaveLength(2); // cenário ride-then-stop e o cleanup (parked)
+      expect(ups).toHaveLength(1); // só o cenário ride-then-stop
       for (const l of ups) expect(l).toMatch(/^IMEI=860000000000901 /);
     });
 
@@ -278,7 +283,7 @@ describe('dev single: rastreador GT06 (spec GT06 §7, plano Task 13)', () => {
       const r = runE2e('860000000000901', 'GT06_EMULATOR_IMEI=861234567890123\n');
       expect(r.status).toBe(0);
       const ups = r.calls.split('\n').filter((l) => /up -d --force-recreate gt06-emulator/.test(l));
-      expect(ups).toHaveLength(2);
+      expect(ups).toHaveLength(1);
       for (const l of ups) expect(l).toMatch(/^IMEI=860000000000901 /);
     });
 

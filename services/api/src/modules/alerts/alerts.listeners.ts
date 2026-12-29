@@ -93,7 +93,11 @@ export class AlertsListeners implements OnModuleInit {
 
   @OnEvent(EV.IOT_CONNECTIVITY, { async: true, promisify: true })
   async onConnectivity(ev: IotConnectivityEvent): Promise<void> {
-    if (ev.online) return;
+    if (ev.online) {
+      // Sem isto os alertas de conexão só saíam da lista à mão e escondiam os que importam.
+      await this.alerts.resolveOpen('vehicle_offline', ev.vehicleId, 'Resolvido automaticamente: a moto voltou a ter conexão.');
+      return;
+    }
     const rentalId = await this.rentalId(ev.vehicleId);
     await this.alerts.create({
       type: 'vehicle_offline',
